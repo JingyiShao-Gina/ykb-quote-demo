@@ -33,7 +33,9 @@ ul.k{margin:4px 0;padding-left:18px}ul.k li{margin:2px 0}
 .plan{border:1px solid #e3e5e8;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;background:#fff}
 .plan.sel{border-color:#3370ff;box-shadow:0 0 0 2px #dbe5ff}
 .plan h3{margin:0;font-size:15px;display:flex;align-items:center;gap:6px;justify-content:space-between}
-.price{font-size:24px;font-weight:700}.price small{font-size:13px;font-weight:400;color:#646a73}
+.price{font-size:24px;font-weight:700}
+.pend{background:#fff7e8;border:1px solid #ffd591;border-radius:10px;padding:10px 12px;margin:6px 0 8px}.pend-t{font-size:20px;font-weight:700;color:#d46b08}
+.pend-p{margin-top:2px;font-size:14px}.pend-p b{font-size:18px}.pend-p small{display:block;color:#8f959e;font-size:12px}.pend-m{margin-top:6px;font-size:12px;color:#ad4e00}.price small{font-size:13px;font-weight:400;color:#646a73}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px}.kv span:nth-child(odd){color:#8f959e}
 table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid #eef0f2;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f7f8fa;font-weight:600;color:#646a73}
 td.num{text-align:right;white-space:nowrap}
@@ -266,13 +268,17 @@ function renderPlans(){
     const v=curV(t); if(!v) continue; const qt=v.quote, all=q.versions.filter(x=>x.tier===t);
     h += `<div class="plan ${focus===t?'sel':''}"><h3>${esc(v.sel.name)} ${tag(qt.status)}</h3>
       <div class="vers">${all.map(x=>`<button class="${x.id===v.id?'on':''}" onclick="pickV('${t}',${x.id})">第 ${x.no} 版</button>`).join('')}</div>
-      <div class="price">${qt.per_head?money(qt.per_head)+' <small>/人</small>':'<small>待核价，暂不出总价</small>'}</div>
-      <div class="kv"><span>全团</span><span>${money(qt.price)}${qt.draft?' <span class="tag">草案</span>':''}</span>
+      ${qt.per_head?`<div class="price">${money(qt.per_head)} <small>/人</small></div>`
+        :`<div class="pend"><div class="pend-t">待核价</div>
+          <div class="pend-p">${qt.from_per_head?`每人 <b>${money(qt.from_per_head)}</b> 起`:''}<small>已核部分，补价后出总价</small></div>
+          <div class="pend-m">还差 ${qt.counts['待核价']} 项：${(qt.missing||[]).map(esc).join('、')||'见明细'}</div></div>`}
+      <div class="kv"><span>全团</span><span>${qt.price!=null?money(qt.price):'<span class="muted">待核后出</span>'}${qt.draft?' <span class="tag">草案</span>':''}</span>
         <span class="sales">成本</span><span class="sales">${money(qt.cost ?? qt.cost_known)}${qt.cost==null?'（已核部分）':''}</span>
         <span class="sales">毛利</span><span class="sales">${money(qt.profit)}${qt.profit&&qt.price?'（'+Math.round(qt.profit/qt.price*100)+'%）':''}</span>
         <span>核价</span><span>已核 ${qt.counts['已核价']} · 参考 ${qt.counts['参考价']} · 待核 ${qt.counts['待核价']}</span>
         <span>有效期</span><span>至 ${esc(qt.valid_until)}</span></div>
-      <div>${budgetLine(v.budget)}</div>
+      <div>${(!qt.per_head && qt.from_per_head && v.budget && v.budget.budget_per_head && !v.budget.budget_includes_flight && qt.from_per_head>v.budget.budget_per_head)
+        ? `预算 ${tag('超预算')} 起价已比预算高 每人 ${money(qt.from_per_head-v.budget.budget_per_head)}` : budgetLine(v.budget)}</div>
       <ul class="k">${(v.sel.highlights||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
       <div class="row"><button class="btn sm ${focus===t?'pri':''}" onclick="S.focus='${t}';goStep(4)">查看 / 修改 ›</button></div></div>`;
   }

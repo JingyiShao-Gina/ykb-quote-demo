@@ -72,6 +72,8 @@
       counts: { '已核价': lines.length - missing.length - refs.length, '参考价': refs.length, '待核价': missing.length },
       settings_used: { profit: s.profit, min_profit: s.min_profit, reference_buffer_pct: s.reference_buffer_pct, quote_valid_days: s.quote_valid_days },
       valid_until: addDays(s.quote_valid_days) };
+    if (missing.length) { var fp = profitOf(known, pax, s.profit); if (s.min_profit.enabled !== false) fp = Math.max(fp, profitOf(known, pax, s.min_profit));
+      res.from_per_head = Math.ceil((known + fp) / pax / s.round_per_head_to) * s.round_per_head_to; res.missing = missing.map(function (l) { return l.label; }); }
     if (missing.length) return Object.assign(res, { status: '待核价', cost_known: known, cost: null, price: null, per_head: null, message: '还有 ' + missing.length + ' 项待核价，不出正式总价；已核部分成本 ¥' + fmt(known) });
     var profit = profitOf(known, pax, s.profit);
     if (s.min_profit.enabled !== false) profit = Math.max(profit, profitOf(known, pax, s.min_profit));
