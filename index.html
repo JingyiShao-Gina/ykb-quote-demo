@@ -46,25 +46,25 @@ td.num{text-align:right;white-space:nowrap}
 .empty{text-align:center;color:#8f959e;padding:60px 0}
 .sales{display:none}body.is-sales .sales{display:revert}body.is-sales .dist{display:none}
 .chk li{list-style:none;margin:3px 0}.chk{padding-left:0}
-#login{position:fixed;inset:0;z-index:80;background:linear-gradient(135deg,#2f3a45,#1f2329);display:none;place-items:center}
-#login.show{display:grid}.lg{width:380px;max-width:92vw;background:#fff;border-radius:14px;padding:26px 28px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
-.lg h1{font-size:18px;margin:0 0 2px}.lg .muted{margin-bottom:14px}.lgtabs{display:grid;grid-template-columns:1fr 1fr;background:#f2f3f5;border-radius:9px;padding:3px;margin:10px 0 14px}
-.lgtabs button{border:0;background:none;padding:8px;border-radius:7px;cursor:pointer;font:inherit;color:#646a73}.lgtabs button.on{background:#fff;color:#1f2329;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.lg label{display:block;font-size:12px;color:#646a73;margin:10px 0 4px}.lg .btn.pri{width:100%;justify-content:center;padding:10px;margin-top:16px;font-size:14px}
-.lg .tip{background:#fff8e6;color:#7a5200;border-radius:8px;padding:8px 10px;font-size:12px;margin-top:14px;line-height:1.6}
-.me{display:flex;align-items:center;gap:8px;font-size:13px}.me .av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700}
+.steps{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #e3e5e8;border-radius:12px;padding:12px 16px;margin-bottom:14px;overflow-x:auto}
+.steps a{display:flex;align-items:center;gap:6px;white-space:nowrap;color:#8f959e;cursor:pointer;font-size:13px}.steps a.off{cursor:default;opacity:.5}
+.steps a i{font-style:normal;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid #d0d3d6;font-size:12px}
+.steps a.on{color:#1f2329;font-weight:600}.steps a.on i{background:#1f2329;border-color:#1f2329;color:#fff}.steps a.done{color:#1f2329}.steps a.done i{background:#e3f5ea;border-color:#bfe6cd;color:#1a7f45}
+.steps .ln{flex:1;min-width:12px;height:1px;background:#e3e5e8}
+.stage{min-height:300px}.stage.fwd{animation:inR .28s ease}.stage.back{animation:inL .28s ease}
+@keyframes inR{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}@keyframes inL{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+.wnav{position:sticky;bottom:0;display:flex;justify-content:space-between;align-items:center;background:rgba(242,243,245,.92);backdrop-filter:blur(4px);padding:12px 0;margin-top:6px;border-top:1px solid #e3e5e8}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.tri .card{margin-bottom:12px}.col.ok{border-top:3px solid #34a853}.col.ask{border-top:3px solid #f5a623}.col{border-top:3px solid #c9cdd4}
+@media(max-width:1000px){.tri{grid-template-columns:1fr}}
+.wx .bubble{background:#95ec69;color:#1f2329;border-radius:10px;padding:12px 14px;max-width:560px;white-space:pre-wrap;line-height:1.7;position:relative}
+.ptabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}.ptabs a{background:#fff;border:1px solid #e3e5e8;border-radius:10px;padding:8px 14px;cursor:pointer;font-size:13px}.ptabs a.on{border-color:#1f2329;box-shadow:0 0 0 1px #1f2329;font-weight:600}
+.ticks{list-style:none;padding:0;margin:4px 0}.ticks li{padding:8px 0;border-bottom:1px dashed #eef0f2}.ticks li:last-child{border-bottom:0}
+.ticks label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}.ticks input[type=checkbox]{width:16px;height:16px;margin-top:3px;flex:none;accent-color:#1a7f45}
+.ticks li.done label span{color:#8f959e;text-decoration:line-through}.ticks .ans{margin:4px 0 0 24px;color:#1a7f45;font-size:13px}
+.ticks .manual{display:flex;gap:6px;margin:6px 0 0 24px}.ticks .manual input{padding:5px 8px;font-size:13px}
 .demo-note{margin:8px;padding:10px;border-radius:8px;background:#fff8e6;color:#7a5200;font-size:12px;line-height:1.6}.demo-note a{display:block;margin-top:4px;color:#245bdb;cursor:pointer;text-decoration:underline}
 .deal{background:#e3f5ea;border:1px solid #bfe6cd}
 </style></head><body>
-<div id="login"><div class="lg">
-  <h1>游客邦 · 询报价</h1><div class="muted">请选择身份登录</div>
-  <div class="lgtabs"><button id="lgDist" class="on" onclick="pickLogin('dist')">我是分销商</button><button id="lgSales" onclick="pickLogin('sales')">我是销售</button></div>
-  <div id="lgDesc" class="muted" style="margin:0 0 4px"></div>
-  <label>账号</label><input id="lgUser" autocomplete="off">
-  <label>密码</label><input id="lgPw" type="password" autocomplete="off" value="demo1234">
-  <button class="btn pri" onclick="doLogin()">登录</button>
-  <div class="tip">演示登录：账号已填好，密码随便填都能进，不会校验也不会保存。正式版接公司的账号系统，按账号区分分销商和销售。</div>
-</div></div>
 <div class="app">
 <aside>
   <div class="brand">游客邦 · 询报价<small>MVP 网上演示版 · 测试数据</small></div>
@@ -76,7 +76,7 @@ td.num{text-align:right;white-space:nowrap}
 </aside>
 <main>
   <div class="top"><h1 id="title">新建询价</h1>
-    <div class="me" id="me"></div></div>
+    <span class="muted" title="正式版按登录账号区分身份，分销商不能切换">演示用 · 切换身份</span><div class="role"><button id="rDist" class="on" onclick="setRole('dist')">分销商</button><button id="rSales" onclick="setRole('sales')">销售</button></div></div>
   <div class="body" id="view"></div>
 </main>
 </div>
@@ -100,7 +100,7 @@ function route(p, b) {
   const A = YKB.API; let m;
   if (p === '/api/inquiries') return b === undefined ? A.list() : A.create(b.raw);
   if ((m = p.match(/^\/api\/inquiries\/(\d+)$/))) return A.get(+m[1]);
-  if ((m = p.match(/^\/api\/inquiries\/(\d+)\/(reply|needs|plans)$/))) return m[2] === 'reply' ? A.reply(+m[1], b.reply) : m[2] === 'needs' ? A.needs(+m[1], b) : A.plans(+m[1]);
+  if ((m = p.match(/^\/api\/inquiries\/(\d+)\/(reply|needs|plans|wechat)$/))) return m[2] === 'reply' ? A.reply(+m[1], b.reply) : m[2] === 'needs' ? A.needs(+m[1], b) : m[2] === 'wechat' ? A.wechat(+m[1]) : A.plans(+m[1]);
   if ((m = p.match(/^\/api\/versions\/(\d+)\/(\w+)$/))) { const id = +m[1];
     return ({ revise: () => A.revise(id, b.request), reprice: () => A.reprice(id), adjust: () => A.adjust(id, b.per_head), fill: () => A.fill(id, b.fills),
       check: () => A.check(id), order: () => A.order(id, b.approver, b.reason), request: () => A.request(id, b.kind, b.note) })[m[2]](); }
@@ -110,7 +110,7 @@ function route(p, b) {
 }
 function resetDemo(){ if(!confirm('清空这个浏览器里的演示数据（询价、版本、补的价、设置），从头再来？')) return; YKB.API.reset(); S.inq=null; go('new'); toast('已清空'); }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',6000); }
-function setRole(r){ S.role=r; localStorage.ykbRole=r; document.body.classList.toggle('is-sales', r==='sales'); if (S.page) { render(); loadList(); } }
+function setRole(r){ S.role=r; localStorage.ykbRole=r; document.body.classList.toggle('is-sales', r==='sales'); $('#rDist').classList.toggle('on', r==='dist'); $('#rSales').classList.toggle('on', r==='sales'); if (S.page) { render(); loadList(); } }
 async function loadList(){
   const xs = await api('/api/inquiries');
   const item = x => `<a class="${S.inq && S.inq.id===x.id?'on':''}" onclick="openInq(${x.id})"><b>${esc(x.raw)}</b><span>#${x.id} · ${esc(x.created)} ${x.deal?'· 已成交':x.has_plans?'· 已出方案':'· 待出方案'}</span>${(x.todo||[]).map(t=>`<span class="tag ref" style="margin-left:4px">${esc(t)}</span>`).join('')}</a>`;
@@ -120,56 +120,111 @@ async function loadList(){
     + (xs.map(item).join('') || '<div class="muted" style="padding:8px 10px">还没有询价</div>');
 }
 function go(p){ S.page=p; S.inq=null; ['navNew','navSet','navRes'].forEach(id=>$('#'+id).classList.remove('on')); ({new:'navNew',settings:'navSet',res:'navRes'})[p] && $('#'+({new:'navNew',settings:'navSet',res:'navRes'})[p]).classList.add('on'); render(); loadList(); }
-async function openInq(id){ S.inq = await api('/api/inquiries/'+id); S.page='inq'; ['navNew','navSet','navRes'].forEach(i=>$('#'+i).classList.remove('on')); render(); loadList(); }
+async function openInq(id){ S.step=null; S.dir=''; S.wxn=0; S.inq = await api('/api/inquiries/'+id); S.page='inq'; ['navNew','navSet','navRes'].forEach(i=>$('#'+i).classList.remove('on')); render(); loadList(); }
 function setInq(q){ S.inq=q; render(); loadList(); }
 
 function render(){
   const v = $('#view');
   if (S.page==='new'){ $('#title').textContent='新建询价'; v.innerHTML = `
     <div class="card"><h2><span class="n">1</span>贴入客户询价</h2>
-      <p class="muted">把客户的微信原话贴进来，或直接写需求。AI 会整理出已明确的信息、需要追问的问题，并写好一条可以直接转发的追问微信。</p>
+      <p class="muted">把客户的微信原话贴进来，或直接写需求。提交后会整理出已明确的信息、要追问的问题，并写好一条可以直接转发给客户的追问。</p>
       <div class="banner info">演示版：不连 AI。不管贴什么，都按「埃及询价」这条真实跑过的 AI 结果来演示。</div>
       <textarea id="raw">9月中旬，北京出发，20人，埃及8天，四星酒店含签证。希望性价比高</textarea>
-      <div class="row" style="margin-top:10px"><button class="btn pri" onclick="submitNew()">提交询价，AI 整理需求</button>
+      <div class="row" style="margin-top:10px"><button class="btn pri" onclick="submitNew()">提交询价</button>
       <button class="btn" onclick="$('#raw').value='9月中旬，北京出发，20人，埃及8天，四星酒店含签证。希望性价比高'">填入埃及示例</button></div></div>`; return; }
   if (S.page==='settings') return renderSettings();
   if (S.page==='res') return renderRes();
   renderInq();
 }
-async function submitNew(){ const raw=$('#raw').value.trim(); if(!raw) return toast('请先贴入客户询价'); S.page='inq'; ['navNew','navSet','navRes'].forEach(i=>$('#'+i).classList.remove('on')); setInq(await api('/api/inquiries',{raw},'AI 正在整理需求…（约 10–30 秒）')); }
+async function submitNew(){ const raw=$('#raw').value.trim(); if(!raw) return toast('请先贴入客户询价'); S.page='inq'; ['navNew','navSet','navRes'].forEach(i=>$('#'+i).classList.remove('on')); S.step=2; S.dir='fwd'; S.wxn=0; setInq(await api('/api/inquiries',{raw},'正在整理需求…（约 10–30 秒）')); }
 
 function latest(tier){ const vs=S.inq.versions.filter(v=>v.tier===tier); return vs[vs.length-1]; }
 function curV(tier){ const id=S.sel[tier]; return S.inq.versions.find(v=>v.id===id) || latest(tier); }
 
+const STEPS = ['客户询价', '整理需求', '追问客户', '客户回复', '三个方案', '方案详情'];
+function maxStep(){ return S.inq.versions.length ? 6 : 4; }
 function renderInq(){
-  const q=S.inq, ex=q.extract||{}, n=q.needs||{}, hasPlans=q.versions.length>0;
+  const q=S.inq, hasPlans=q.versions.length>0;
+  if (S.step==null || S.step>maxStep()) S.step = hasPlans ? 5 : 2;
   $('#title').textContent = `询价 #${q.id}`;
+  const st = S.step;
+  let h = `<div class="steps">${STEPS.map((x,i)=>{ const n=i+1, ok=n<=maxStep();
+      return `<a class="${n===st?'on':''} ${n<st?'done':''} ${ok?'':'off'}" ${ok?`onclick="goStep(${n})"`:''}><i>${n<st?'✓':n}</i>${x}</a>`; }).join('<span class="ln"></span>')}</div>`;
+  h += `<div class="stage ${S.dir||''}" id="stage">${stepBody(st)}</div>`;
+  const prev = st>1 ? `<button class="btn" onclick="goStep(${st-1})">‹ 上一步</button>` : '<span></span>';
+  let next = '';
+  if (st<4) next = `<button class="btn pri" onclick="goStep(${st+1})">下一步：${STEPS[st]} ›</button>`;
+  else if (st===4) next = hasPlans ? `<button class="btn pri" onclick="goStep(5)">下一步：看三个方案 ›</button>` : `<button class="btn pri" onclick="makePlans()">下一步：出 A / B / C 三个方案 ›</button>`;
+  else if (st===5) next = `<button class="btn pri" onclick="S.focus=S.focus||'B';goStep(6)">下一步：看${esc((curV(S.focus||'B')||{sel:{name:'B 推荐版'}}).sel.name)} ›</button>`;
+  h += `<div class="wnav">${prev}<span class="muted">第 ${st} / ${STEPS.length} 步</span>${next||'<span></span>'}</div>`;
+  $('#view').innerHTML = h;
+}
+function goStep(n){ if (n>maxStep()) return; S.dir = n>S.step ? 'fwd' : n<S.step ? 'back' : ''; S.step=n; render(); $('main').scrollTop=0; }
+function stepBody(st){
+  const q=S.inq, ex=q.extract||{}, n=q.needs||{};
   const li = xs => '<ul class="k">'+(xs||[]).map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>';
   const f = (k,label,type='text') => `<div><label>${label}</label><input data-k="${k}" type="${type}" value="${esc(n[k]??'')}"></div>`;
   const yn = (k,label) => `<div><label>${label}</label><select data-k="${k}"><option value="">未说明</option><option value="true" ${n[k]===true?'selected':''}>含</option><option value="false" ${n[k]===false?'selected':''}>不含</option></select></div>`;
-  let h = `<div class="card"><h2><span class="n">1</span>客户询价</h2><div class="quote">${esc(q.raw)}</div>
-    ${(q.replies||[]).map(r=>`<div class="muted" style="margin-top:8px">客户回复：</div><div class="quote">${esc(r)}</div>`).join('')}</div>`;
-  h += `<div class="card"><h2><span class="n">2</span>AI 整理需求、写追问 <span class="muted">（${esc(ex.model||'')}）</span></h2>
-    <div class="grid3"><div><b>已明确</b>${li(ex.known)}</div><div><b>要追问（影响价格）</b>${li(ex.ask)||''}${(ex.ask||[]).length?'':'<p class="muted">没有要追问的</p>'}</div><div><b>可留空</b>${li(ex.leave_blank)}${(ex.leave_blank||[]).length?'':'<p class="muted">—</p>'}</div></div>
-    ${ex.wechat?`<div style="margin-top:10px"><b>追问微信</b>（确认后转给客户，不用等回复也能先出方案）<div class="quote" id="wechat">${esc(ex.wechat)}</div>
-      <div class="row" style="margin-top:6px"><button class="btn sm" onclick="navigator.clipboard.writeText($('#wechat').textContent);toast('已复制')">复制追问微信</button></div></div>`:''}
-    <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">核对 / 修改 AI 提取的信息</summary>
-      <div class="fields" id="needs" style="margin-top:8px">${f('destination','目的地')}${f('departure_city','出发地')}${f('date','出发日期（YYYY-MM-DD）')}${f('pax','人数','number')}
+  if (st===1) return `<div class="card"><h2>客户询价</h2><div class="quote">${esc(q.raw)}</div>
+      ${(q.replies||[]).map((r,i)=>`<div class="muted" style="margin-top:10px">客户第 ${i+1} 次回复</div><div class="quote">${esc(r)}</div>`).join('')}</div>`;
+  if (st===2) return `<div class="tri">
+      <div class="card col ok"><h2>已明确</h2>${li(ex.known)}</div>
+      <div class="card col ask"><h2>要追问 <span class="muted">影响价格</span></h2>${askList()}</div>
+      <div class="card col"><h2>可留空 <span class="muted">不影响报价</span></h2>${(ex.leave_blank||[]).length?li(ex.leave_blank):'<p class="muted">—</p>'}</div></div>
+    <div class="card"><details><summary style="cursor:pointer"><b>核对 / 修改整理出的信息</b> <span class="muted">有不对的直接改</span></summary>
+      <div class="fields" id="needs" style="margin-top:10px">${f('destination','目的地')}${f('departure_city','出发地')}${f('date','出发日期（YYYY-MM-DD）')}${f('pax','人数','number')}
       ${f('days','天数','number')}${f('nights','晚数','number')}${f('hotel_level','酒店等级')}${f('budget_per_head','每人预算（元）','number')}
       ${yn('flight_included','报价含国际机票')}${yn('budget_includes_flight','预算含国际机票')}${yn('visa_included','含签证')}${f('rooms','房间')}</div>
-      <div class="row" style="margin-top:8px"><button class="btn sm" onclick="saveNeeds()">保存修改</button></div></details>
-    <div style="margin-top:12px"><b>客户回复了？贴进来</b><textarea id="reply" placeholder="例：9月15日出发，机票自己订，都两人一间，预算每人7500左右"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn sm" onclick="saveNeeds()">保存修改</button></div></details></div>`;
+  if (st===3) {
+    if (!askItems().some(x=>!x.done)) return `<div class="card"><h2>追问客户</h2><p>要追问的都已经有答案了，不用再问客户，直接下一步。</p></div>`;
+    return `<div class="card wx"><h2>发给客户的追问 <span class="muted">复制后转给客户；不用等回复也能先出方案</span></h2>
+      ${(()=>{const m=askItems().filter(x=>x.done&&x.how==='手动').length; return m&&!S.wxn?`<div class="banner info">有 ${m} 项已经手动填好了，点「换一版」会重新写一条，只问还缺的。</div>`:'';})()}
+      <div class="bubble" id="wechat">${esc(ex.wechat||'')}</div>
+      <div class="row" style="margin-top:12px"><button class="btn" onclick="newWechat()">↻ 换一版</button>
+        <button class="btn pri" onclick="navigator.clipboard.writeText($('#wechat').textContent);toast('已复制')">复制</button>
+        <span class="muted">${S.wxn?'第 '+S.wxn+' 版':''}</span></div></div>`;
+  }
+  if (st===4) return `<div class="card"><h2>客户回复</h2><p class="muted">客户回复了就贴进来，会重新整理需求；还没回也可以直接下一步，缺的信息按默认假设先出方案，并标为草案。</p>
+      ${(q.replies||[]).length?`<div class="muted">已收到的回复：</div>${(q.replies||[]).map(r=>`<div class="quote" style="margin:4px 0">${esc(r)}</div>`).join('')}`:''}
+      <div class="card" style="background:#fafbfc;margin:12px 0"><h2>要追问的问题 <span class="muted">${(()=>{const it=askItems(), left=it.filter(x=>!x.done).length; return it.length? (left? `还差 ${left} 项：可以手动填，或再贴一次客户回复` : '全部有答案了'):'';})()}</span></h2>${askList()}</div>
+      <textarea id="reply" placeholder="例：9月15日出发，机票自己订，都两人一间，预算每人7500左右"></textarea>
       <div class="row" style="margin-top:6px"><button class="btn sm" onclick="$('#reply').value=DEMO.reply">填入示例客户回复</button></div>
-      <div class="row" style="margin-top:8px"><button class="btn" onclick="sendReply()">提交客户回复，AI 重新整理</button>
-      <button class="btn pri" onclick="makePlans()">${hasPlans?'重新出 A/B/C 方案':'出 A / B / C 三个方案'}</button></div></div></div>`;
-  if (hasPlans) h += renderPlans();
-  $('#view').innerHTML = h;
+      <div class="row" style="margin-top:8px"><button class="btn" onclick="sendReply()">提交客户回复</button></div></div>`;
+  if (st===5) return renderPlans();
+  return planTabs() + (curV(S.focus||'B') ? renderVersion(curV(S.focus||'B')) : '');
 }
+function planTabs(){ return `<div class="ptabs">${['A','B','C'].map(t=>{ const v=curV(t); if(!v) return '';
+  return `<a class="${(S.focus||'B')===t?'on':''}" onclick="S.focus='${t}';render()">${esc(v.sel.name)} · 第 ${v.no} 版 ${tag(v.quote.status)}</a>`; }).join('')}</div>`; }
+function askKey(t){ if(/预算/.test(t)&&/机票/.test(t)) return 'budget_includes_flight'; if(/预算/.test(t)) return 'budget_per_head'; if(/机票/.test(t)) return 'flight_included'; if(/房|单住|几间/.test(t)) return 'rooms'; if(/日期|哪天|几号|出发/.test(t)) return 'date'; return null; }
+function needText(k,v){ if(k==='budget_includes_flight') return v?'预算含机票':'预算不含机票'; if(k==='flight_included') return v?'报价含国际机票':'不含国际机票'; if(k==='budget_per_head') return '每人 ¥'+Number(v).toLocaleString('zh-CN'); return String(v); }
+function askItems(){ const ex=S.inq.extract||{}, n=S.inq.needs||{}, ans=n.ask_answers||{}, open=ex.ask||[];
+  return (ex.ask_all||ex.ask||[]).map(t=>{ const k=askKey(t);
+    if (ans[t]) return {t,k,done:true,val:ans[t],how:'手动'};
+    if (!open.includes(t)) return {t,k,done:true,val:(k && n[k]!=null && n[k]!=='') ? needText(k,n[k]) : '客户已回复',how:'客户回复'};
+    return {t,k,done:false}; }); }
+function askList(){ const it=askItems(); if(!it.length) return '<p class="muted">信息齐了，不用追问</p>';
+  return `<ul class="ticks">${it.map((x,i)=>`<li class="${x.done?'done':''}"><label><input type="checkbox" ${x.done?'checked':''} onchange="tickAsk(${i},this.checked)"><span>${esc(x.t)}</span></label>
+    ${x.done?`<div class="ans">✓ ${esc(x.val)} <span class="muted">（${x.how}）</span></div>`:`<div class="manual"><input id="ma${i}" placeholder="${x.k==='date'?'例：9月15日':(x.k==='flight_included'||x.k==='budget_includes_flight')?'含 / 不含':x.k==='budget_per_head'?'每人多少元':'手动填写'}"><button class="btn sm" onclick="saveAsk(${i})">填好了</button></div>`}</li>`).join('')}</ul>`; }
+function parseAns(k,v){
+  if(k==='date'){ const m=v.match(/(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})/)||v.match(/(\d{1,2})[-/.月](\d{1,2})/); if(!m) return null;
+    const [y,mo,d]=m.length===4?[m[1],m[2],m[3]]:[String(new Date().getFullYear()),m[1],m[2]]; return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
+  if(k==='flight_included'||k==='budget_includes_flight') return !/不/.test(v);
+  if(k==='budget_per_head'){ const m=v.replace(/,/g,'').match(/\d+(\.\d+)?/); if(!m) return null; return Math.round(Number(m[0])*(/万/.test(v)?10000:1)); }
+  return v; }
+async function saveAsk(i){ const x=askItems()[i], v=$('#ma'+i).value.trim(); if(!v) return toast('请先填写答案');
+  const n=S.inq.needs||{}, ans=Object.assign({}, n.ask_answers||{}); ans[x.t]=v; const ch={ask_answers:ans};
+  if(x.k){ const pv=parseAns(x.k,v); if(pv==null) return toast(x.k==='date'?'日期没认出来，请写成「9月15日」或「2027-09-15」':'没认出来，请换种写法'); ch[x.k]=pv; }
+  S.inq = await api(`/api/inquiries/${S.inq.id}/needs`, ch); render(); toast('已填好'); }
+async function tickAsk(i,on){ const x=askItems()[i], n=S.inq.needs||{}, ans=Object.assign({}, n.ask_answers||{}), ch={};
+  if(on){ ans[x.t]='已确认'; } else { delete ans[x.t]; if(x.k) ch[x.k]=null; }
+  ch.ask_answers=ans; S.inq = await api(`/api/inquiries/${S.inq.id}/needs`, ch); render(); }
+async function newWechat(){ const r = await api(`/api/inquiries/${S.inq.id}/wechat`, {}, '换一版…'); S.inq=r; S.wxn=(S.wxn||1)+1; render(); }
 async function saveNeeds(){ const o={}; document.querySelectorAll('#needs [data-k]').forEach(e=>{ let v=e.value.trim(); const k=e.dataset.k;
   if (e.tagName==='SELECT') v = v===''?null:v==='true'; else if (e.type==='number') v = v===''?null:Number(v); else if (v==='') v=null; o[k]=v; });
   setInq(await api(`/api/inquiries/${S.inq.id}/needs`, o)); toast('已保存'); }
-async function sendReply(){ const r=$('#reply').value.trim(); if(!r) return toast('请先贴入客户回复'); setInq(await api(`/api/inquiries/${S.inq.id}/reply`,{reply:r},'AI 正在合并客户回复…')); }
-async function makePlans(){ setInq(await api(`/api/inquiries/${S.inq.id}/plans`,{},'AI 出方案 + 资源库核价…（约 20–60 秒）')); S.sel={}; S.focus='B'; render(); }
+async function sendReply(){ const r=$('#reply').value.trim(); if(!r) return toast('请先贴入客户回复'); const before=askItems().filter(x=>x.done).length; S.inq = await api(`/api/inquiries/${S.inq.id}/reply`,{reply:r},'正在合并客户回复…'); S.wxn=0; loadList(); S.dir=''; render(); const it=askItems(), now=it.filter(x=>x.done).length, left=it.length-now; toast(`自动勾上 ${Math.max(0,now-before)} 项` + (left?`，还差 ${left} 项`:'，全部有答案了')); }
+async function makePlans(){ S.inq = await api(`/api/inquiries/${S.inq.id}/plans`,{},'出方案并核价…（约 20–60 秒）'); S.sel={}; S.focus='B'; loadList(); goStep(5); }
 
 function budgetLine(b){
   if(!b) return '<span class="muted">客户没给预算，不做预算检查</span>';
@@ -178,9 +233,9 @@ function budgetLine(b){
 }
 function renderPlans(){
   const q=S.inq, focus=S.focus||'B';
-  let h = `<div class="card"><h2><span class="n">3</span>三版方案（资源库 MCP 核价）</h2>`;
+  let h = `<div class="card"><h2>三个方案 <span class="muted">价格由资源库核算</span></h2>`;
   for (const t of (q.todo||[]).filter(t=>t.status==='open')) h += `<div class="banner ref"><b>${esc(t.kind_cn)}</b>：${esc(t.label)}（${esc(t.at)}）${t.note?' · '+esc(t.note):''}
-      <span class="dist"> — 已提交，等销售处理</span><span class="sales"> — <a style="cursor:pointer;text-decoration:underline" onclick="const v=S.inq.versions.find(x=>x.id===${t.version_id}); S.sel[v.tier]=v.id; S.focus=v.tier; render(); document.getElementById('vcard').scrollIntoView()">打开这一版处理</a></span></div>`;
+      <span class="dist"> — 已提交，等销售处理</span><span class="sales"> — <a style="cursor:pointer;text-decoration:underline" onclick="const v=S.inq.versions.find(x=>x.id===${t.version_id}); S.sel[v.tier]=v.id; S.focus=v.tier; goStep(6)">打开这一版处理</a></span></div>`;
   for (const t of (q.todo||[]).filter(t=>t.status==='done').slice(-2)) h += `<div class="banner info">${esc(t.kind_cn)}已处理：${esc(t.result||'')}（${esc(t.done_at||'')}）</div>`;
   if (q.deal) h += `<div class="banner ok">已成交：${esc(q.deal.label)}，全团 ${money(q.deal.price)}（每人 ${money(q.deal.per_head)}），${esc(q.deal.at)}${q.deal.approver?'，主管 '+esc(q.deal.approver)+' 批准：'+esc(q.deal.reason||''):''}。${esc(q.deal.note)}</div>`;
   const a = (latest('B')||{}).quote?.assumptions||[]; if (a.length) h += `<div class="banner info">按默认假设：${a.map(esc).join('；')}</div>`;
@@ -197,16 +252,15 @@ function renderPlans(){
         <span>有效期</span><span>至 ${esc(qt.valid_until)}</span></div>
       <div>${budgetLine(v.budget)}</div>
       <ul class="k">${(v.sel.highlights||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-      <div class="row"><button class="btn sm ${focus===t?'pri':''}" onclick="S.focus='${t}';render()">${focus===t?'正在查看':'查看 / 修改'}</button></div></div>`;
+      <div class="row"><button class="btn sm ${focus===t?'pri':''}" onclick="S.focus='${t}';goStep(6)">查看 / 修改 ›</button></div></div>`;
   }
-  h += `</div></div>`;
-  const v=curV(focus); if (v) h += renderVersion(v);
+  h += `</div><div class="row" style="margin-top:12px"><button class="btn sm" onclick="if(confirm('重新出三个方案？现有版本会被替换。')) makePlans()">重新出三个方案</button></div></div>`;
   return h;
 }
 function pickV(t,id){ S.sel[t]=id; S.focus=t; render(); }
 function renderVersion(v){
   const qt=v.quote, parent=S.inq.versions.find(x=>x.id===v.parent_id);
-  let h = `<div class="card" id="vcard"><h2><span class="n">4</span>${esc(v.sel.name)} · 第 ${v.no} 版 ${tag(qt.status)}</h2>`;
+  let h = `<div class="card" id="vcard"><h2>${esc(v.sel.name)} · 第 ${v.no} 版 ${tag(qt.status)}</h2>`;
   if (qt.status==='待核价') h += `<div class="banner miss">${esc(qt.message)}。<span class="dist">请联系销售核价。</span><span class="sales">在下面明细里填入向供应商问到的价格。</span></div>`;
   else if (qt.status==='参考价') h += `<div class="banner ref">含参考价项目：发给客户时整份标「参考价，以最终核价为准」。下单前要把参考价核成正式价。</div>`;
   else h += `<div class="banner ok">全部已核价，可以作为正式报价发给客户。</div>`;
@@ -275,22 +329,5 @@ async function renderRes(){ $('#title').textContent='资源库（测试数据）
   ${rs.map(r=>`<tr><td>${esc(r.category)}</td><td>${esc(r.city)}</td><td>${esc(r.resourceName)}<div class="muted">${esc(r.note||'')}</div></td><td>${esc(r.serviceLevel||'')}</td><td>${esc(r.unit)}</td>
    <td class="num">${r.baseMin===r.baseMax?money(r.baseMin):money(r.baseMin)+'–'+r.baseMax}</td><td>${tag(r['价格类型']==='正式价'?'已核价':r['价格类型'])}</td><td class="muted">${esc(r.validFrom||'')} ~ ${esc(r.validTo||'长期')}</td></tr>`).join('')}</table></div>`; }
 
-const ACCOUNTS = { dist: { user: 'fx-demo', name: '某某旅行社（演示）', desc: '外部分销商：提交询价、看对客价、转发方案；核价和成交交给销售。', color: '#3370ff' },
-                   sales: { user: 'xs-demo', name: '游客邦销售（演示）', desc: '公司内部：看成本和毛利、补价改价、处理待办、确认成交。', color: '#1a7f45' } };
-let loginRole = 'dist';
-function pickLogin(r){ loginRole=r; $('#lgDist').classList.toggle('on', r==='dist'); $('#lgSales').classList.toggle('on', r==='sales');
-  $('#lgUser').value=ACCOUNTS[r].user; $('#lgDesc').textContent=ACCOUNTS[r].desc; }
-function doLogin(){ const a=ACCOUNTS[loginRole]; if(!$('#lgUser').value.trim()) return toast('请填写账号');
-  localStorage.ykbUser=JSON.stringify({role:loginRole, user:$('#lgUser').value.trim(), name:a.name}); $('#lgPw').value='demo1234'; startSession(); }
-function logout(){ localStorage.removeItem('ykbUser'); S.inq=null; showLogin(); }
-function showLogin(){ pickLogin('dist'); $('#login').classList.add('show'); }
-function startSession(){
-  let u=null; try{ u=JSON.parse(localStorage.ykbUser||'null'); }catch(e){}
-  if(!u) return showLogin();
-  $('#login').classList.remove('show');
-  const a=ACCOUNTS[u.role];
-  $('#me').innerHTML=`<span class="av" style="background:${a.color}">${u.role==='sales'?'销':'分'}</span><span><b>${esc(u.name)}</b> <span class="muted">${u.role==='sales'?'销售':'分销商'} · ${esc(u.user)}</span></span><button class="btn sm" onclick="logout()">退出登录</button>`;
-  setRole(u.role); go('new');
-}
-startSession();
+setRole(S.role); go('new');
 </script></body></html>

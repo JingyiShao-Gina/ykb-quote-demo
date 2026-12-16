@@ -200,6 +200,12 @@
 
   // ---------------- 流程 ----------------
   function normDate(d) { if (!d) return null; var t = today(); while (d < t) d = (+d.slice(0, 4) + 1) + d.slice(4); return d; }
+  var WX = [
+    function (a) { return '您好，为了给您准确报价，想确认几点：' + a.map(function (x, i) { return (i + 1) + '. ' + x + '？'; }).join(''); },
+    function (a) { return '您好～方案在做了，有几个信息麻烦您确认下，这几项会影响价格：\n' + a.map(function (x) { return '· ' + x; }).join('\n') + '\n您方便时回我就行，不着急，我先按常规情况出个草案给您看。'; },
+    function (a) { return '打扰一下，报价前还差几个小细节：' + a.join('、') + '。您大概说一下就行，我这边好把价格算准。'; },
+    function (a) { return '您好，埃及这个团我先帮您排了初步行程。要出准确报价，还需要您确认：\n' + a.map(function (x, i) { return (i + 1) + '）' + x; }).join('\n') + '\n确认后我马上把三个方案的报价发您。'; }
+  ];
   function needsFrom(ex) { var p = clone(ex.parsed || {}); p.date = normDate(p.date); p.days = +p.days || 8; p.nights = +p.nights || p.days - 1; p.pax = +p.pax || null; return p; }
   function assumptions(n) {
     n = clone(n); var notes = [];
@@ -233,10 +239,16 @@
     list: function () { return st.inquiries.slice().reverse().map(function (q) { return { id: q.id, raw: q.raw, created: q.created, deal: !!q.deal, has_plans: !!q.route, todo: (q.todo || []).filter(function (t) { return t.status === 'open'; }).map(function (t) { return t.kind_cn; }) }; }); },
     get: function (id) { return full(id); },
     create: function (raw) {
-      var q = { id: st.seq++, raw: raw, replies: [], extract: clone(D.extract1), needs: needsFrom(D.extract1), route: null, common: null, plans: null, deal: null, created: now() };
+      var ex1 = clone(D.extract1); ex1.ask_all = (ex1.ask || []).slice();
+      var q = { id: st.seq++, raw: raw, replies: [], extract: ex1, needs: needsFrom(D.extract1), route: null, common: null, plans: null, deal: null, created: now() };
       st.inquiries.push(q); save(); return full(q.id);
     },
-    reply: function (id, text) { var q = inq(id); q.replies.push(text); q.extract = clone(D.extract2); q.needs = needsFrom(D.extract2); save(); return full(id); },
+    reply: function (id, text) { var q = inq(id), old = q.extract || {}, oldN = q.needs || {}; q.replies.push(text);
+      var ex = clone(D.extract2); ex.ask_all = old.ask_all || old.ask || []; q.extract = ex;
+      var n = needsFrom(D.extract2); Object.keys(oldN).forEach(function (k) { if ((n[k] == null || n[k] === '') && oldN[k] != null && oldN[k] !== '') n[k] = oldN[k]; });
+      q.needs = n; save(); return full(id); },
+    wechat: function (id) { var q = inq(id), ex = q.extract || {}; if (!(ex.ask || []).length) return full(id);
+      var done = (q.needs || {}).ask_answers || {}, a = ex.ask.filter(function (x) { return !done[x]; }); if (!a.length) return full(id); var k = ((ex.wechat_n || 0) + 1) % WX.length; ex.wechat_n = k; ex.wechat = WX[k](a); save(); return full(id); },
     needs: function (id, ch) { var q = inq(id); Object.assign(q.needs, ch); if ('date' in ch) q.needs.date = ch.date ? normDate(ch.date) : null; save(); return full(id); },
     plans: function (id) {
       var q = inq(id);
