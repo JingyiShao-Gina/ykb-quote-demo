@@ -245,26 +245,27 @@
     },
     reply: function (id, text) { var q = inq(id), old = q.extract || {}, oldN = q.needs || {}; q.replies.push(text);
       // 演示版不连 AI：按简单规则读客户回复，读到的才算回答了
-      var all = q.replies.join('\n'), n = clone(oldN), got = {}, m;
+      var all = text, n = clone(oldN), got = {}, m;
+      function last(re) { var g = all.match(new RegExp(re.source, 'g')); return g ? g[g.length - 1].match(re) : null; }
       if ((m = all.match(/(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})/) || all.match(/(\d{1,2})\s*[月/.]\s*(\d{1,2})\s*[日号]?/))) {
         var y = m.length === 4 ? m[1] : '2027', mo = m.length === 4 ? m[2] : m[1], d = m.length === 4 ? m[3] : m[2];
         n.date = y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + d).slice(-2); got['具体哪天出发'] = 1; }
-      if (/机票/.test(all)) { n.flight_included = !/(不含|不用含|不要|自己订|自订|自理)/.test(all.match(/[^。，,；;\n]*机票[^。，,；;\n]*/)[0]); got['报价是否含国际机票'] = 1; }
-      if ((m = all.match(/[^。，,；;\n]*(两人一间|二人一间|单住|单间|大床|标间|几间|\d+\s*间)[^。，,；;\n]*/))) { n.rooms = m[0].trim(); got['房间如何分配'] = 1; }
-      if ((m = all.match(/预算[^0-9]{0,8}(\d[\d,.]*)\s*(万)?/))) { n.budget_per_head = Math.round(parseFloat(m[1].replace(/,/g, '')) * (m[2] ? 10000 : 1)); got['每人预算是多少'] = 1;
-        var bl = all.match(/[^。，,；;\n]*预算[^。，,；;\n]*/)[0];
+      if ((m = last(/[^。；;\n]*机票[^。；;\n]*/)) && !/预算/.test(m[0])) { n.flight_included = !/(不含|不用含|不要|自己订|自订|自理)/.test(m[0]); got['报价是否含国际机票'] = 1; }
+      if ((m = last(/[^。，,；;\n]*(两人一间|二人一间|单住|单间|大床|标间|几间|\d+\s*间)[^。，,；;\n]*/))) { n.rooms = m[0].trim(); got['房间如何分配'] = 1; }
+      if ((m = last(/预算[^0-9]{0,8}(\d[\d,.]*)\s*(万)?/))) { n.budget_per_head = Math.round(parseFloat(m[1].replace(/,/g, '')) * (m[2] ? 10000 : 1)); got['每人预算是多少'] = 1;
+        var bl = last(/[^。；;\n]*预算[^。；;\n]*/)[0];
         if (/机票/.test(bl)) { n.budget_includes_flight = !/不含/.test(bl); got['预算是否包含机票'] = 1; }
         else if (n.flight_included === false) { n.budget_includes_flight = false; got['预算是否包含机票'] = 1; } }
       var ask = (old.ask || []).filter(function (x) { return !got[x]; }), ex = clone(old);
       ex.ask_all = old.ask_all || old.ask || []; ex.ask = ask;
-      var kn = clone(D.extract1.known);
-      if (n.date && got['具体哪天出发']) kn = kn.map(function (x) { return /^出发时间/.test(x) ? '出发时间：' + n.date : x; });
-      if (got['报价是否含国际机票']) kn.push('国际机票：' + (n.flight_included ? '含' : '不含'));
-      if (got['房间如何分配']) kn.push('房间：' + n.rooms);
-      if (got['每人预算是多少']) kn.push('预算：每人 ¥' + n.budget_per_head + (got['预算是否包含机票'] ? (n.budget_includes_flight ? '（含机票）' : '（不含机票）') : ''));
+      var kn = clone(old.known || D.extract1.known);
+      function setK(pre, txt) { var at = -1; kn.forEach(function (x, ix) { if (x.indexOf(pre) === 0) at = ix; }); if (at >= 0) kn[at] = txt; else kn.push(txt); }
+      if (got['具体哪天出发']) setK('出发时间', '出发时间：' + n.date);
+      if (got['报价是否含国际机票']) setK('国际机票', '国际机票：' + (n.flight_included ? '含' : '不含'));
+      if (got['房间如何分配']) setK('房间', '房间：' + n.rooms);
+      if (got['每人预算是多少']) setK('预算', '预算：每人 ¥' + n.budget_per_head + (n.budget_includes_flight == null ? '' : (n.budget_includes_flight ? '（含机票）' : '（不含机票）')));
       ex.known = kn; q.extract = ex; q.needs = n; save(); return full(id); },
-    wechat: function (id) { var q = inq(id), ex = q.extract || {}; if (!(ex.ask || []).length) return full(id);
-      var done = (q.needs || {}).ask_answers || {}, a = ex.ask.filter(function (x) { return !done[x]; }); if (!a.length) return full(id); var k = ((ex.wechat_n || 0) + 1) % WX.length; ex.wechat_n = k; ex.wechat = WX[k](a); save(); return full(id); },
+    wechat: function (id) { var q = inq(id), ex = q.extract || {}; var nd = q.needs || {}, done = nd.ask_answers || {}, a = (ex.ask || []).concat((nd.ask_reopen || []).filter(function (x) { return (ex.ask || []).indexOf(x) < 0; })).filter(function (x) { return !done[x]; }); if (!a.length) return full(id); var k = ((ex.wechat_n || 0) + 1) % WX.length; ex.wechat_n = k; ex.wechat = WX[k](a); save(); return full(id); },
     needs: function (id, ch) { var q = inq(id); Object.assign(q.needs, ch); if ('date' in ch) q.needs.date = ch.date ? normDate(ch.date) : null; save(); return full(id); },
     plans: function (id) {
       var q = inq(id);

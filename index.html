@@ -216,9 +216,10 @@ function planTabs(){ return `<div class="ptabs">${['A','B','C'].map(t=>{ const v
   return `<a class="${(S.focus||'B')===t?'on':''}" onclick="S.focus='${t}';render()">${esc(v.sel.name)} · 第 ${v.no} 版 ${tag(v.quote.status)}</a>`; }).join('')}</div>`; }
 function askKey(t){ if(/预算/.test(t)&&/机票/.test(t)) return 'budget_includes_flight'; if(/预算/.test(t)) return 'budget_per_head'; if(/机票/.test(t)) return 'flight_included'; if(/房|单住|几间/.test(t)) return 'rooms'; if(/日期|哪天|几号|出发/.test(t)) return 'date'; return null; }
 function needText(k,v){ if(k==='budget_includes_flight') return v?'预算含机票':'预算不含机票'; if(k==='flight_included') return v?'报价含国际机票':'不含国际机票'; if(k==='budget_per_head') return '每人 ¥'+Number(v).toLocaleString('zh-CN'); return String(v); }
-function askItems(){ const ex=S.inq.extract||{}, n=S.inq.needs||{}, ans=n.ask_answers||{}, open=ex.ask||[];
+function askItems(){ const ex=S.inq.extract||{}, n=S.inq.needs||{}, ans=n.ask_answers||{}, open=ex.ask||[], reo=n.ask_reopen||[];
   return (ex.ask_all||ex.ask||[]).map(t=>{ const k=askKey(t);
     if (ans[t]) return {t,k,done:true,val:ans[t],how:'手动'};
+    if (reo.includes(t)) return {t,k,done:false};
     if (!open.includes(t)) return {t,k,done:true,val:(k && n[k]!=null && n[k]!=='') ? needText(k,n[k]) : '客户已回复',how:'客户回复'};
     return {t,k,done:false}; }); }
 function askList(){ const it=askItems(); if(!it.length) return '<p class="muted">信息齐了，不用追问</p>';
@@ -231,17 +232,20 @@ function parseAns(k,v){
   if(k==='budget_per_head'){ const m=v.replace(/,/g,'').match(/\d+(\.\d+)?/); if(!m) return null; return Math.round(Number(m[0])*(/万/.test(v)?10000:1)); }
   return v; }
 async function saveAsk(i){ const x=askItems()[i], v=$('#ma'+i).value.trim(); if(!v) return toast('请先填写答案');
-  const n=S.inq.needs||{}, ans=Object.assign({}, n.ask_answers||{}); ans[x.t]=v; const ch={ask_answers:ans};
+  const n=S.inq.needs||{}, ans=Object.assign({}, n.ask_answers||{}); ans[x.t]=v; const ch={ask_answers:ans, ask_reopen:(n.ask_reopen||[]).filter(t=>t!==x.t)};
   if(x.k){ const pv=parseAns(x.k,v); if(pv==null) return toast(x.k==='date'?'日期没认出来，请写成「9月15日」或「2027-09-15」':'没认出来，请换种写法'); ch[x.k]=pv; }
   S.inq = await api(`/api/inquiries/${S.inq.id}/needs`, ch); render(); toast('已填好'); }
 async function tickAsk(i,on){ const x=askItems()[i], n=S.inq.needs||{}, ans=Object.assign({}, n.ask_answers||{}), ch={};
-  if(on){ ans[x.t]='已确认'; } else { delete ans[x.t]; if(x.k) ch[x.k]=null; }
-  ch.ask_answers=ans; S.inq = await api(`/api/inquiries/${S.inq.id}/needs`, ch); render(); }
+  let reo=(n.ask_reopen||[]).filter(t=>t!==x.t);
+  if(on){ ans[x.t]='已确认'; } else { delete ans[x.t]; reo.push(x.t); if(x.k) ch[x.k]=null; (S.manOpen=S.manOpen||{})[i]=1; }
+  ch.ask_answers=ans; ch.ask_reopen=reo; S.inq = await api(`/api/inquiries/${S.inq.id}/needs`, ch); render(); }
 async function newWechat(){ const r = await api(`/api/inquiries/${S.inq.id}/wechat`, {}, '换一版…'); S.inq=r; S.wxn=(S.wxn||1)+1; render(); }
 async function saveNeeds(){ const o={}; document.querySelectorAll('#needs [data-k]').forEach(e=>{ let v=e.value.trim(); const k=e.dataset.k;
   if (e.tagName==='SELECT') v = v===''?null:v==='true'; else if (e.type==='number') v = v===''?null:Number(v); else if (v==='') v=null; o[k]=v; });
   setInq(await api(`/api/inquiries/${S.inq.id}/needs`, o)); toast('已保存'); }
-async function sendReply(){ const r=$('#reply').value.trim(); if(!r) return toast('请先贴入客户回复'); const before=askItems().filter(x=>x.done).length; S.inq = await api(`/api/inquiries/${S.inq.id}/reply`,{reply:r},'正在合并客户回复…'); S.wxn=0; loadList(); S.dir=''; render(); const it=askItems(), now=it.filter(x=>x.done).length, left=it.length-now; toast(`自动勾上 ${Math.max(0,now-before)} 项` + (left?`，还差 ${left} 项`:'，全部有答案了')); }
+async function sendReply(){ const r=$('#reply').value.trim(); if(!r) return toast('请先贴入客户回复'); const before=askItems().filter(x=>x.done).length, openBefore=(S.inq.extract||{}).ask||[]; S.inq = await api(`/api/inquiries/${S.inq.id}/reply`,{reply:r},'正在合并客户回复…');
+  { const n=S.inq.needs||{}, reo=n.ask_reopen||[], openNow=(S.inq.extract||{}).ask||[], keep=reo.filter(t=>{ const k=askKey(t); if(k) return n[k]==null||n[k]===''; return openNow.includes(t)||!openBefore.includes(t); });
+    if (keep.length!==reo.length) S.inq = await api(`/api/inquiries/${S.inq.id}/needs`, {ask_reopen:keep}); } S.wxn=0; loadList(); S.dir=''; render(); const it=askItems(), now=it.filter(x=>x.done).length, left=it.length-now; toast(`自动勾上 ${Math.max(0,now-before)} 项` + (left?`，还差 ${left} 项`:'，全部有答案了')); }
 async function makePlans(){ S.inq = await api(`/api/inquiries/${S.inq.id}/plans`,{},'出方案并核价…（约 20–60 秒）'); S.sel={}; S.focus='B'; loadList(); goStep(3); }
 
 function budgetLine(b){
