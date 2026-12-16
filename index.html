@@ -506,7 +506,7 @@ async function renderRes(){ $('#title').textContent='资源库（测试数据）
   ${rs.map(r=>`<tr><td>${esc(r.destination)}</td><td>${esc(r.category)}</td><td>${esc(r.city)}</td><td>${esc(r.resourceName)}<div class="muted">${esc(r.note||'')}</div></td><td>${esc(r.serviceLevel||'')}</td><td>${esc(r.unit)}</td>
    <td class="num">${r.baseMin===r.baseMax?money(r.baseMin):money(r.baseMin)+'–'+r.baseMax}</td><td>${tag(r['价格类型']==='正式价'?'已核价':r['价格类型'])}</td><td class="muted">${esc(r.validFrom||'')} ~ ${esc(r.validTo||'长期')}</td></tr>`).join('')}</table></div>`; }
 
-const ACCOUNTS = { dist: { user: 'fx-demo', name: '某某旅行社（演示）', desc: '外部分销商：提交询价、看对客价、转发方案；核价和成交交给销售。', color: '#3370ff' },
+const ACCOUNTS = { dist: { user: 'fx-demo', name: '领航国际旅游集团（演示）', desc: '外部分销商：提交询价、看对客价、转发方案；核价和成交交给销售。', color: '#3370ff' },
                    sales: { user: 'xs-demo', name: '游客邦销售（演示）', desc: '公司内部：看成本和毛利、补价改价、处理待办、确认成交。', color: '#1a7f45' } };
 let loginRole = 'dist';
 function pickLogin(r){ loginRole=r; $('#lgDist').classList.toggle('on', r==='dist'); $('#lgSales').classList.toggle('on', r==='sales');
