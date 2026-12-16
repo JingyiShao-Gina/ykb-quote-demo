@@ -1,0 +1,7 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>行程单</title></head><body>
+<script src="data.js"></script><script src="engine.js"></script><script src="itinerary.js"></script>
+<script>
+var q = new URLSearchParams(location.search), d = YKB.itineraryData(+q.get('v'));
+if (!d) document.body.innerHTML = '<p style="font:14px sans-serif;padding:20px">找不到这一版。演示数据只存在打开演示页的那个浏览器里，请回到演示页重新点导出。</p>';
+else { var ds = dayDates(d.start, d.days.length); d.days.forEach(function (x, i) { x.date = ds[i]; }); renderItinerary(d, q.get('kind') === 'brochure' ? 'brochure' : 'sheet'); }
+</script></body></html>
