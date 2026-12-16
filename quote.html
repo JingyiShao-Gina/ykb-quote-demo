@@ -22,6 +22,7 @@ else (function () {
   var v = r.v, inq = r.inq, q = v.quote, sel = v.sel, n = inq.needs, io = YKB.includeList(q, n), m = function (x) { return '¥' + YKB.fmt(x); };
   var title = (n.departure_city || '') + '出发 · ' + (n.destination || '') + ' ' + n.days + ' 天 ' + n.nights + ' 晚 · ' + sel.name;
   var st = { '正式价': '正式报价', '参考价': '参考价，以最终核价为准', '待核价': '部分项目待核价，暂不出总价' }[q.status] || q.status;
+  if (q.status === '正式价' && !v.confirmed) st = '已核价，待销售确认为正式报价';
   if (q.draft) st = '草案（出发日期未定）· ' + st;
   fileName = title.replace(/[\\/:*?"<>|· ]+/g, '') + '-第' + v.no + '版';
   document.title = title;
@@ -37,7 +38,8 @@ else (function () {
     h += '<tr><td>D' + d.day + '</td><td>' + esc(d.title + (d.sights.length ? '：' + d.sights.join('、') : '')) + '</td><td>' + esc(meal) + '</td><td>' + esc(d.hotel || (d.overnight === '返程' ? '返程' : '—')) + '</td></tr>';
   });
   h += '</table><h2>费用包含</h2>' + li(io[0]) + '<h2>费用不含</h2>' + li(io[1]);
-  if ((sel.optional_extras || []).length) h += '<h2>可选自费</h2><p>' + esc(sel.optional_extras.join('、')) + '</p>';
+  var opt = q.optional || (sel.optional_extras || []).map(function (x) { return { name: x, per_head: null, status: '' }; });
+  if (opt.length) h += '<h2>可选自费（客户可单独加购）</h2><ul>' + opt.map(function (o) { return '<li>' + esc(o.name) + '：' + (o.per_head ? '每人 ' + m(o.per_head) + (o.status === '参考价' ? '（参考价）' : '') : esc(o.status || '待核价')) + '</li>'; }).join('') + '</ul>';
   var notes = ['报价有效期 ' + ((q.settings_used || {}).quote_valid_days || 3) + ' 天，过期需重新核价。'].concat(q.assumptions || []);
   if (q.status !== '正式价') notes.push('本报价含参考价或待核价项目，最终价格以销售核价确认为准。');
   notes.push('本报价由游客邦询报价 MVP 演示版生成，资源价格为测试数据。');
