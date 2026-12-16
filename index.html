@@ -72,6 +72,12 @@ td.num{text-align:right;white-space:nowrap}
 .lg .tip{background:#fff8e6;color:#7a5200;border-radius:8px;padding:8px 10px;font-size:12px;margin-top:14px;line-height:1.6}
 .me{display:flex;align-items:center;gap:8px;font-size:13px}.me .av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}.duo .card{margin-bottom:12px}@media(max-width:1000px){.duo{grid-template-columns:1fr}}
+.cmp{border:1px solid #c9d8ff;background:#f6f9ff;border-radius:10px;padding:12px 14px;margin:10px 0 14px}.cmp-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}.cmp-h select{width:auto;padding:4px 8px}
+.cmpt{width:100%}.cmpt td,.cmpt th{padding:6px 8px;border-bottom:1px solid #e3e8f5;text-align:left;font-size:13px}.cmpt th{color:#646a73;font-weight:500}.cmpt td:first-child{color:#646a73;width:90px}
+.cmpt tr.chg td:last-child{background:#fff4d6;font-weight:600}.up{color:#d4380d;font-weight:600}.down{color:#1a7f45;font-weight:600}
+.dl{list-style:none;padding:0;margin:4px 0;font-size:13px}.dl li{padding:3px 0}.dl .add{color:#1a7f45}.dl .del{color:#d4380d}.dl .mod{color:#ad6800}
+.fee{margin:16px 0 6px;border:1px solid #e3e5e8;border-radius:10px;padding:0 12px}.fee summary{cursor:pointer;padding:10px 0;display:flex;gap:8px;align-items:center;list-style:none}.fee summary::-webkit-details-marker{display:none}
+.fee summary::before{content:'▸';color:#8f959e}.fee[open] summary::before{content:'▾'}.fee-t{margin-left:auto;font-size:12px;color:#3370ff}.fee .o2,.fee[open] .o1{display:none}.fee[open] .o2{display:inline}.fee table{margin-bottom:10px}.fee tr.tot td{font-weight:600;border-top:2px solid #e3e5e8}
 .demo-note{margin:8px;padding:10px;border-radius:8px;background:#fff8e6;color:#7a5200;font-size:12px;line-height:1.6}.demo-note a{display:block;margin-top:4px;color:#245bdb;cursor:pointer;text-decoration:underline}
 .deal{background:#e3f5ea;border:1px solid #bfe6cd}
 </style></head><body>
@@ -292,7 +298,10 @@ function renderVersion(v){
   if (qt.status==='待核价') h += `<div class="banner miss">${esc(qt.message)}。<span class="dist">请联系销售核价。</span><span class="sales">在下面明细里填入向供应商问到的价格。</span></div>`;
   else if (qt.status==='参考价') h += `<div class="banner ref">含参考价项目：发给客户时整份标「参考价，以最终核价为准」。下单前要把参考价核成正式价。</div>`;
   else h += `<div class="banner ok">全部已核价，可以作为正式报价发给客户。</div>`;
-  if (v.kind!=='initial') h += `<p><b>这一版怎么来的：</b>${parent?'由第 '+parent.no+' 版':''}「${esc(v.request)}」</p><ul class="k">${(v.changes||[]).map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`;
+  if (v.kind!=='initial') h += `<p><b>这一版怎么来的：</b>${parent?'由第 '+parent.no+' 版':''}「${esc(v.request)}」</p>`;
+  const sib = S.inq.versions.filter(x=>x.tier===v.tier && x.id!==v.id);
+  if (sib.length) { const cmpId = (S.cmp||{})[v.id] || (parent&&parent.tier===v.tier ? parent.id : sib[sib.length-1].id), base = sib.find(x=>x.id===cmpId) || sib[sib.length-1];
+    h += compareHtml(base, v, sib); }
   h += `<div class="row" style="margin:10px 0"><b>导出</b>
     <a class="btn" target="_blank" href="quote.html?v=${v.id}">报价单</a>
     <a class="btn" target="_blank" href="itinerary.html?v=${v.id}">行程单</a>
@@ -305,19 +314,54 @@ function renderVersion(v){
     <div><b>下单</b> <span class="muted">（定制团没有对应产品，用报价快照下单）</span>
       <div id="chk" class="muted" style="margin:6px 0">先做下单检查：有效期、全部已核价、不低于底价、预算口径一致。</div>
       <div class="row"><button class="btn" onclick="doCheck(${v.id})">下单检查</button>
-        <button class="btn pri dist" onclick="doRequest(${v.id},'order')" ${S.inq.deal?'disabled':''}>提交下单申请（销售确认）</button>
-        <button class="btn pri sales" onclick="doOrder(${v.id})" ${S.inq.deal?'disabled':''}>确认成交这一版</button></div>
+        <button class="btn pri dist" onclick="doRequest(${v.id},'order')" ${S.inq.deal||qt.status!=='正式价'?'disabled':''}>提交下单申请（销售确认）</button>
+        <button class="btn pri sales" onclick="doOrder(${v.id})" ${S.inq.deal||qt.status!=='正式价'?'disabled':''}>确认成交这一版</button></div>
+      ${!S.inq.deal&&qt.status!=='正式价'?`<div class="muted" style="margin-top:4px;color:#ad6800">还有 ${qt.counts['待核价']+qt.counts['参考价']} 项没核成正式价（待核 ${qt.counts['待核价']}、参考 ${qt.counts['参考价']}），全部核完才能下单。</div>`:''}
       <div class="sales" style="margin-top:10px"><b>销售改价</b> <span class="muted">（让价后要重新过下单检查）</span>
         <div class="row" style="margin-top:4px"><input id="ph" type="number" style="width:140px" placeholder="每人价格" value="${qt.per_head||''}"><button class="btn" onclick="doAdjust(${v.id})" ${qt.per_head?'':'disabled'}>改价</button></div></div></div></div>`;
   const need = qt.lines.filter(l=>l.status!=='已核价');
-  h += `<h3 style="font-size:14px;margin:16px 0 6px">费用明细 <span class="muted dist">（分销商视角只看状态，不显示采购单价）</span></h3><table><tr><th>资源</th><th>数量</th><th class="sales">单价</th><th class="sales">小计</th><th>状态</th><th class="sales">补价</th></tr>
+  // 对客价：按这一版的加价比例摊到每一项（分销商看对客价，销售多看采购价）
+  const sp=qt.settings_used||{}, ratio = (qt.price&&qt.cost) ? qt.price/qt.cost : (sp.profit&&sp.profit.mode==='ratio' ? 1+sp.profit.value : 1);
+  const cp = x => x==null ? null : Math.round(x*ratio);
+  const open = (S.feeOpen||{})[v.id] ?? (S.role==='sales' && need.length>0);
+  h += `<details class="fee" ${open?'open':''} ontoggle="(S.feeOpen=S.feeOpen||{})[${v.id}]=this.open">
+    <summary><b>费用明细</b> <span class="muted">${qt.lines.length} 项 · 全团 ${qt.price!=null?money(qt.price):(qt.from_per_head?money(qt.from_per_head*(qt.pax||0))+' 起':'待核后出')}${need.length?` · ${need.length} 项待核/参考`:''}</span><span class="fee-t"><span class="o1">点击展开</span><span class="o2">点击收起</span></span></summary>
+    <table><tr><th>资源</th><th>数量</th><th class="num">对客单价</th><th class="num">对客小计</th><th class="num sales">采购单价</th><th class="num sales">采购小计</th><th>状态</th><th class="sales">补价</th></tr>
     ${qt.lines.map(l=>`<tr><td>${esc(l.label)}<div class="muted">${esc(l.resource?.name||'')}</div></td><td>${l.count} × ${l.times}</td>
+      <td class="num">${l.unit_price!=null?money(cp(l.unit_price)):'<span class="muted">待核</span>'}</td><td class="num">${l.subtotal!=null?money(cp(l.subtotal)):'<span class="muted">待核</span>'}</td>
       <td class="num sales">${money(l.unit_price)}</td><td class="num sales">${money(l.subtotal)}</td><td>${tag(l.status)}<div class="muted">${esc(l.how)}</div></td>
-      <td class="sales">${l.status!=='已核价'?`<input data-fill="${esc(l.label)}" type="number" placeholder="${l.resource?('参考 '+l.resource.baseMin+'–'+l.resource.baseMax):'问供应商'}" style="width:120px">`:''}</td></tr>`).join('')}</table>`;
-  if (need.length) h += `<div class="row dist" style="margin-top:8px"><button class="btn pri" onclick="doRequest(${v.id},'price')">请销售核价</button><span class="muted">${need.length} 项是参考价或待核价，销售问供应商后补上</span></div>`;
+      <td class="sales">${l.status!=='已核价'?`<input data-fill="${esc(l.label)}" type="number" placeholder="${l.resource?('参考 '+l.resource.baseMin+'–'+l.resource.baseMax):'问供应商'}" style="width:120px">`:''}</td></tr>`).join('')}
+    <tr class="tot"><td colspan="3">合计${qt.price==null?'（已核部分）':''}</td><td class="num">${money(qt.price!=null?qt.price:cp(qt.cost_known))}</td><td class="sales"></td><td class="num sales">${money(qt.cost??qt.cost_known)}</td><td colspan="2" class="muted">${qt.price!=null&&qt.price!==cp(qt.cost)?'对客合计按每人取整':''}</td></tr></table>`;
   if (need.length) h += `<div class="row sales" style="margin-top:8px"><button class="btn pri" onclick="doFill(${v.id})">补价并存进资源库，重新核价</button><span class="muted">${need.length} 项需要核价</span></div>`;
+  h += `</details>`;
+  if (need.length) h += `<div class="row dist" style="margin-top:8px"><button class="btn pri" onclick="doRequest(${v.id},'price')">请销售核价</button><span class="muted">${need.length} 项是参考价或待核价，销售问供应商后补上</span></div>`;
   if (v.sel.optional_extras?.length) h += `<p class="muted">可选自费：${v.sel.optional_extras.map(esc).join('、')}</p>`;
   return h + '</div>';
+}
+function priceText(q){ return q.per_head ? money(q.per_head)+' /人' : (q.from_per_head ? money(q.from_per_head)+' /人 起（待核价）' : '待核价'); }
+function hl(v){ const o={}; (v.sel.highlights||[]).forEach(x=>{ const i=x.indexOf('：'); if(i>0) o[x.slice(0,i)]=x.slice(i+1); }); return o; }
+function compareHtml(a, b, sib){
+  const qa=a.quote, qb=b.quote, ha=hl(a), hb=hl(b), rows=[];
+  const row=(k,x,y,cls='')=>rows.push(`<tr class="${x!==y?'chg':''} ${cls}"><td>${k}</td><td>${x}</td><td>${y}</td></tr>`);
+  const d = (qa.per_head&&qb.per_head) ? qb.per_head-qa.per_head : null;
+  row('每人', priceText(qa), priceText(qb)+(d?` <span class="${d>0?'up':'down'}">${d>0?'+':''}${money(d)}</span>`:''));
+  row('全团', qa.price!=null?money(qa.price):'待核后出', qb.price!=null?money(qb.price):'待核后出'+(d?'':''));
+  row('核价', `${tag(qa.status)} 待核 ${qa.counts['待核价']}`, `${tag(qb.status)} 待核 ${qb.counts['待核价']}`);
+  row('预算', a.budget?esc(a.budget.result):'—', b.budget?esc(b.budget.result):'—');
+  for (const k of [...new Set([...Object.keys(ha),...Object.keys(hb)])]) row(esc(k), esc(ha[k]||'—'), esc(hb[k]||'—'));
+  row('成本', money(qa.cost??qa.cost_known), money(qb.cost??qb.cost_known), 'sales');
+  row('毛利', money(qa.profit), money(qb.profit), 'sales');
+  // 明细差异
+  const la=Object.fromEntries(qa.lines.map(l=>[l.label,l])), lb=Object.fromEntries(qb.lines.map(l=>[l.label,l])), diff=[];
+  for (const k in lb) { if(!la[k]) diff.push(`<li class="add">＋ ${esc(k)} <span class="sales muted">${money(lb[k].subtotal)}</span> ${tag(lb[k].status)}</li>`);
+    else if (la[k].subtotal!==lb[k].subtotal || la[k].status!==lb[k].status) diff.push(`<li class="mod">～ ${esc(k)} <span class="sales muted">${money(la[k].subtotal)} → ${money(lb[k].subtotal)}</span> ${la[k].status!==lb[k].status?tag(la[k].status)+' → '+tag(lb[k].status):''}</li>`); }
+  for (const k in la) if(!lb[k]) diff.push(`<li class="del">－ ${esc(k)} <span class="sales muted">${money(la[k].subtotal)}</span></li>`);
+  return `<div class="cmp"><div class="cmp-h"><b>和之前对比</b>
+      <select onchange="(S.cmp=S.cmp||{})[${b.id}]=+this.value;render()">${sib.map(x=>`<option value="${x.id}" ${x.id===a.id?'selected':''}>对比第 ${x.no} 版</option>`).join('')}</select>
+      ${d==null?'':d===0?'<span class="muted" style="margin-left:auto">价格没变</span>':`<span class="${d>0?'up':'down'}" style="margin-left:auto">${d>0?'每人贵了':'每人便宜了'} ${money(Math.abs(d))}，全团 ${d>0?'+':'−'}${money(Math.abs(d)*(qb.pax||0))}</span>`}</div>
+    <table class="cmpt"><tr><th></th><th>第 ${a.no} 版（之前）</th><th>第 ${b.no} 版（现在）</th></tr>${rows.join('')}</table>
+    ${(b.changes||[]).length&&b.parent_id===a.id?`<div style="margin-top:8px"><b>改了什么</b><ul class="k">${b.changes.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`:''}
+    ${diff.length?`<div style="margin-top:6px"><b>费用明细变化</b><ul class="dl">${diff.join('')}</ul></div>`:''}</div>`;
 }
 async function after(r){ S.inq=r.inquiry; const nv=r.inquiry.versions.find(x=>x.id===r.new_version); if(nv){ S.sel[nv.tier]=nv.id; S.focus=nv.tier; } render(); loadList(); }
 async function doRevise(id,text){ const t=text||$('#rev').value.trim(); if(!t) return toast('请先写修改要求'); await after(await api(`/api/versions/${id}/revise`,{request:t},'AI 修改方案 + 重新核价…')); }
