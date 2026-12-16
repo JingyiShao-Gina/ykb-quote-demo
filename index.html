@@ -46,9 +46,25 @@ td.num{text-align:right;white-space:nowrap}
 .empty{text-align:center;color:#8f959e;padding:60px 0}
 .sales{display:none}body.is-sales .sales{display:revert}body.is-sales .dist{display:none}
 .chk li{list-style:none;margin:3px 0}.chk{padding-left:0}
+#login{position:fixed;inset:0;z-index:80;background:linear-gradient(135deg,#2f3a45,#1f2329);display:none;place-items:center}
+#login.show{display:grid}.lg{width:380px;max-width:92vw;background:#fff;border-radius:14px;padding:26px 28px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.lg h1{font-size:18px;margin:0 0 2px}.lg .muted{margin-bottom:14px}.lgtabs{display:grid;grid-template-columns:1fr 1fr;background:#f2f3f5;border-radius:9px;padding:3px;margin:10px 0 14px}
+.lgtabs button{border:0;background:none;padding:8px;border-radius:7px;cursor:pointer;font:inherit;color:#646a73}.lgtabs button.on{background:#fff;color:#1f2329;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.lg label{display:block;font-size:12px;color:#646a73;margin:10px 0 4px}.lg .btn.pri{width:100%;justify-content:center;padding:10px;margin-top:16px;font-size:14px}
+.lg .tip{background:#fff8e6;color:#7a5200;border-radius:8px;padding:8px 10px;font-size:12px;margin-top:14px;line-height:1.6}
+.me{display:flex;align-items:center;gap:8px;font-size:13px}.me .av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700}
 .demo-note{margin:8px;padding:10px;border-radius:8px;background:#fff8e6;color:#7a5200;font-size:12px;line-height:1.6}.demo-note a{display:block;margin-top:4px;color:#245bdb;cursor:pointer;text-decoration:underline}
 .deal{background:#e3f5ea;border:1px solid #bfe6cd}
 </style></head><body>
+<div id="login"><div class="lg">
+  <h1>游客邦 · 询报价</h1><div class="muted">请选择身份登录</div>
+  <div class="lgtabs"><button id="lgDist" class="on" onclick="pickLogin('dist')">我是分销商</button><button id="lgSales" onclick="pickLogin('sales')">我是销售</button></div>
+  <div id="lgDesc" class="muted" style="margin:0 0 4px"></div>
+  <label>账号</label><input id="lgUser" autocomplete="off">
+  <label>密码</label><input id="lgPw" type="password" autocomplete="off" value="demo1234">
+  <button class="btn pri" onclick="doLogin()">登录</button>
+  <div class="tip">演示登录：账号已填好，密码随便填都能进，不会校验也不会保存。正式版接公司的账号系统，按账号区分分销商和销售。</div>
+</div></div>
 <div class="app">
 <aside>
   <div class="brand">游客邦 · 询报价<small>MVP 网上演示版 · 测试数据</small></div>
@@ -60,7 +76,7 @@ td.num{text-align:right;white-space:nowrap}
 </aside>
 <main>
   <div class="top"><h1 id="title">新建询价</h1>
-    <span class="muted" title="正式版按登录账号区分身份，分销商不能切换">演示用 · 切换身份</span><div class="role"><button id="rDist" class="on" onclick="setRole('dist')">分销商</button><button id="rSales" onclick="setRole('sales')">销售</button></div></div>
+    <div class="me" id="me"></div></div>
   <div class="body" id="view"></div>
 </main>
 </div>
@@ -94,7 +110,7 @@ function route(p, b) {
 }
 function resetDemo(){ if(!confirm('清空这个浏览器里的演示数据（询价、版本、补的价、设置），从头再来？')) return; YKB.API.reset(); S.inq=null; go('new'); toast('已清空'); }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',6000); }
-function setRole(r){ S.role=r; localStorage.ykbRole=r; document.body.classList.toggle('is-sales', r==='sales'); $('#rDist').classList.toggle('on', r==='dist'); $('#rSales').classList.toggle('on', r==='sales'); if (S.page) { render(); loadList(); } }
+function setRole(r){ S.role=r; localStorage.ykbRole=r; document.body.classList.toggle('is-sales', r==='sales'); if (S.page) { render(); loadList(); } }
 async function loadList(){
   const xs = await api('/api/inquiries');
   const item = x => `<a class="${S.inq && S.inq.id===x.id?'on':''}" onclick="openInq(${x.id})"><b>${esc(x.raw)}</b><span>#${x.id} · ${esc(x.created)} ${x.deal?'· 已成交':x.has_plans?'· 已出方案':'· 待出方案'}</span>${(x.todo||[]).map(t=>`<span class="tag ref" style="margin-left:4px">${esc(t)}</span>`).join('')}</a>`;
@@ -259,5 +275,22 @@ async function renderRes(){ $('#title').textContent='资源库（测试数据）
   ${rs.map(r=>`<tr><td>${esc(r.category)}</td><td>${esc(r.city)}</td><td>${esc(r.resourceName)}<div class="muted">${esc(r.note||'')}</div></td><td>${esc(r.serviceLevel||'')}</td><td>${esc(r.unit)}</td>
    <td class="num">${r.baseMin===r.baseMax?money(r.baseMin):money(r.baseMin)+'–'+r.baseMax}</td><td>${tag(r['价格类型']==='正式价'?'已核价':r['价格类型'])}</td><td class="muted">${esc(r.validFrom||'')} ~ ${esc(r.validTo||'长期')}</td></tr>`).join('')}</table></div>`; }
 
-setRole(S.role); go('new');
+const ACCOUNTS = { dist: { user: 'fx-demo', name: '某某旅行社（演示）', desc: '外部分销商：提交询价、看对客价、转发方案；核价和成交交给销售。', color: '#3370ff' },
+                   sales: { user: 'xs-demo', name: '游客邦销售（演示）', desc: '公司内部：看成本和毛利、补价改价、处理待办、确认成交。', color: '#1a7f45' } };
+let loginRole = 'dist';
+function pickLogin(r){ loginRole=r; $('#lgDist').classList.toggle('on', r==='dist'); $('#lgSales').classList.toggle('on', r==='sales');
+  $('#lgUser').value=ACCOUNTS[r].user; $('#lgDesc').textContent=ACCOUNTS[r].desc; }
+function doLogin(){ const a=ACCOUNTS[loginRole]; if(!$('#lgUser').value.trim()) return toast('请填写账号');
+  localStorage.ykbUser=JSON.stringify({role:loginRole, user:$('#lgUser').value.trim(), name:a.name}); $('#lgPw').value='demo1234'; startSession(); }
+function logout(){ localStorage.removeItem('ykbUser'); S.inq=null; showLogin(); }
+function showLogin(){ pickLogin('dist'); $('#login').classList.add('show'); }
+function startSession(){
+  let u=null; try{ u=JSON.parse(localStorage.ykbUser||'null'); }catch(e){}
+  if(!u) return showLogin();
+  $('#login').classList.remove('show');
+  const a=ACCOUNTS[u.role];
+  $('#me').innerHTML=`<span class="av" style="background:${a.color}">${u.role==='sales'?'销':'分'}</span><span><b>${esc(u.name)}</b> <span class="muted">${u.role==='sales'?'销售':'分销商'} · ${esc(u.user)}</span></span><button class="btn sm" onclick="logout()">退出登录</button>`;
+  setRole(u.role); go('new');
+}
+startSession();
 </script></body></html>
