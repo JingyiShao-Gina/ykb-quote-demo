@@ -1,0 +1,905 @@
+{
+  "说明": "路书 JSON 样例：客户要求「第三晚换一家好一点的酒店」，before 是改之前，after 是改之后，changed 是实际变了的字段。价格是测试数据。",
+  "验收": {
+    "团队成本增加": 2000,
+    "人均成本增加": 100,
+    "对客价人均增加": 100,
+    "其他六晚住宿不变": true
+  },
+  "changed": [
+    {
+      "path": "stays.2.hotel",
+      "before": "阿斯旺四星酒店 优选",
+      "after": "阿斯旺四星酒店 高评分"
+    },
+    {
+      "path": "stays.2.resourceId",
+      "before": 5,
+      "after": 6
+    },
+    {
+      "path": "stays.2.unitCost",
+      "before": 600,
+      "after": 800
+    },
+    {
+      "path": "stays.2.cost",
+      "before": 6000,
+      "after": 8000
+    },
+    {
+      "path": "quote.totalCost",
+      "before": 129000,
+      "after": 131000
+    },
+    {
+      "path": "quote.totalPrice",
+      "before": 136000,
+      "after": 138000
+    },
+    {
+      "path": "quote.pricePerHead",
+      "before": 6800,
+      "after": 6900
+    }
+  ],
+  "before": {
+    "schema": "ykb.roadbook/1",
+    "inquiry": {
+      "id": 1,
+      "raw": "9月中旬，北京出发，20人，埃及8天，四星酒店含签证。希望性价比高",
+      "destination": "埃及",
+      "departureCity": "北京",
+      "departureDate": "2027-09-15",
+      "pax": 20,
+      "days": 8,
+      "nights": 7,
+      "flightIncluded": false,
+      "visaIncluded": true
+    },
+    "version": {
+      "id": 2,
+      "tier": "B",
+      "no": 1,
+      "name": "B 推荐版",
+      "parentId": null,
+      "parentNo": null,
+      "kind": "initial",
+      "request": null,
+      "changes": [],
+      "createdAt": "2026-12-16 20:12",
+      "confirmedAt": null
+    },
+    "days": [
+      {
+        "day": 1,
+        "city": "开罗",
+        "title": "抵达开罗",
+        "sights": [],
+        "meals": {
+          "lunch": "团餐",
+          "dinner": "特色餐"
+        },
+        "stayNight": 1
+      },
+      {
+        "day": 2,
+        "city": "开罗",
+        "title": "开罗与吉萨古文明参观",
+        "sights": [
+          "埃及博物馆",
+          "吉萨金字塔区"
+        ],
+        "meals": {
+          "lunch": "团餐",
+          "dinner": "团餐"
+        },
+        "stayNight": 2
+      },
+      {
+        "day": 3,
+        "city": "开罗—阿斯旺",
+        "title": "开罗—阿斯旺",
+        "sights": [
+          "沿途陆路移动，入住后休息"
+        ],
+        "meals": {
+          "lunch": "团餐",
+          "dinner": "团餐"
+        },
+        "stayNight": 3
+      },
+      {
+        "day": 4,
+        "city": "阿斯旺",
+        "title": "阿斯旺尼罗河文化体验",
+        "sights": [
+          "尼罗河三桅帆船",
+          "菲莱神庙"
+        ],
+        "meals": {
+          "lunch": "团餐",
+          "dinner": "团餐"
+        },
+        "stayNight": 4
+      },
+      {
+        "day": 5,
+        "city": "阿斯旺—卢克索",
+        "title": "阿斯旺—卢克索",
+        "sights": [
+          "卢克索神庙",
+          "卡纳克神庙"
+        ],
+        "meals": {
+          "lunch": "团餐",
+          "dinner": "团餐"
+        },
+        "stayNight": 5
+      },
+      {
+        "day": 6,
+        "city": "卢克索—赫尔格达",
+        "title": "帝王谷—赫尔格达",
+        "sights": [
+          "哈特谢普苏特神庙",
+          "帝王谷"
+        ],
+        "meals": {
+          "lunch": "团餐",
+          "dinner": "团餐"
+        },
+        "stayNight": 6
+      },
+      {
+        "day": 7,
+        "city": "赫尔格达",
+        "title": "红海休整",
+        "sights": [
+          "红海海滨自由休整"
+        ],
+        "meals": {
+          "lunch": "团餐",
+          "dinner": "团餐"
+        },
+        "stayNight": 7
+      },
+      {
+        "day": 8,
+        "city": "赫尔格达—开罗",
+        "title": "赫尔格达—开罗，返程",
+        "sights": [],
+        "meals": {
+          "lunch": null,
+          "dinner": null
+        },
+        "stayNight": null
+      }
+    ],
+    "stays": [
+      {
+        "night": 1,
+        "city": "开罗",
+        "hotel": "开罗四星酒店 优选",
+        "resourceId": 2,
+        "level": "四星",
+        "roomType": "双人间",
+        "rooms": 10,
+        "unitCost": 600,
+        "cost": 6000,
+        "priceStatus": "参考价"
+      },
+      {
+        "night": 2,
+        "city": "开罗",
+        "hotel": "开罗四星酒店 优选",
+        "resourceId": 2,
+        "level": "四星",
+        "roomType": "双人间",
+        "rooms": 10,
+        "unitCost": 600,
+        "cost": 6000,
+        "priceStatus": "参考价"
+      },
+      {
+        "night": 3,
+        "city": "阿斯旺",
+        "hotel": "阿斯旺四星酒店 优选",
+        "resourceId": 5,
+        "level": "四星",
+        "roomType": "双人间",
+        "rooms": 10,
+        "unitCost": 600,
+        "cost": 6000,
+        "priceStatus": "参考价"
+      },
+      {
+        "night": 4,
+        "city": "阿斯旺",
+        "hotel": "阿斯旺四星酒店 优选",
+        "resourceId": 5,
+        "level": "四星",
+        "roomType": "双人间",
+        "rooms": 10,
+        "unitCost": 600,
+        "cost": 6000,
+        "priceStatus": "参考价"
+      },
+      {
+        "night": 5,
+        "city": "卢克索",
+        "hotel": "卢克索四星酒店 优选",
+        "resourceId": 8,
+        "level": "四星",
+        "roomType": "双人间",
+        "rooms": 10,
+        "unitCost": 600,
+        "cost": 6000,
+        "priceStatus": "参考价"
+      },
+      {
+        "night": 6,
+        "city": "赫尔格达",
+        "hotel": "赫尔格达四星酒店 优选",
+        "resourceId": 11,
+        "level": "四星",
+        "roomType": "双人间",
+        "rooms": 10,
+        "unitCost": 600,
+        "cost": 6000,
+        "priceStatus": "参考价"
+      },
+      {
+        "night": 7,
+        "city": "赫尔格达",
+        "hotel": "赫尔格达四星酒店 优选",
+        "resourceId": 11,
+        "level": "四星",
+        "roomType": "双人间",
+        "rooms": 10,
+        "unitCost": 600,
+        "cost": 6000,
+        "priceStatus": "参考价"
+      }
+    ],
+    "costItems": [
+      {
+        "label": "开罗四星酒店 第1–2晚",
+        "category": "酒店",
+        "count": 10,
+        "times": 2,
+        "unitCost": 600,
+        "cost": 12000,
+        "priceStatus": "参考价",
+        "resourceId": 2
+      },
+      {
+        "label": "阿斯旺四星酒店 第3–4晚",
+        "category": "酒店",
+        "count": 10,
+        "times": 2,
+        "unitCost": 600,
+        "cost": 12000,
+        "priceStatus": "参考价",
+        "resourceId": 5
+      },
+      {
+        "label": "卢克索四星酒店 第5晚",
+        "category": "酒店",
+        "count": 10,
+        "times": 1,
+        "unitCost": 600,
+        "cost": 6000,
+        "priceStatus": "参考价",
+        "resourceId": 8
+      },
+      {
+        "label": "赫尔格达四星酒店 第6–7晚",
+        "category": "酒店",
+        "count": 10,
+        "times": 2,
+        "unitCost": 600,
+        "cost": 12000,
+        "priceStatus": "参考价",
+        "resourceId": 11
+      },
+      {
+        "label": "45 座旅游大巴",
+        "category": "用车",
+        "count": 1,
+        "times": 8,
+        "unitCost": 1600,
+        "cost": 12800,
+        "priceStatus": "已核价",
+        "resourceId": 20
+      },
+      {
+        "label": "中文导游",
+        "category": "导游",
+        "count": 1,
+        "times": 8,
+        "unitCost": 1500,
+        "cost": 12000,
+        "priceStatus": "已核价",
+        "resourceId": 22
+      },
+      {
+        "label": "城市间陆路包车",
+        "category": "内陆交通",
+        "count": 1,
+        "times": 1,
+        "unitCost": 3200,
+        "cost": 3200,
+        "priceStatus": "已核价",
+        "resourceId": 37
+      },
+      {
+        "label": "吉萨金字塔区门票",
+        "category": "门票",
+        "count": 20,
+        "times": 1,
+        "unitCost": 180,
+        "cost": 3600,
+        "priceStatus": "已核价",
+        "resourceId": 41
+      },
+      {
+        "label": "埃及博物馆门票",
+        "category": "门票",
+        "count": 20,
+        "times": 1,
+        "unitCost": 150,
+        "cost": 3000,
+        "priceStatus": "已核价",
+        "resourceId": 42
+      },
+      {
+        "label": "菲莱神庙门票",
+        "category": "门票",
+        "count": 20,
+        "times": 1,
+        "unitCost": 110,
+        "cost": 2200,
+        "priceStatus": "已核价",
+        "resourceId": 43
+      },
+      {
+        "label": "卡纳克神庙门票",
+        "category": "门票",
+        "count": 20,
+        "times": 1,
+        "unitCost": 130,
+        "cost": 2600,
+        "priceStatus": "已核价",
+        "resourceId": 44
+      },
+      {
+        "label": "卢克索神庙门票",
+        "category": "门票",
+        "count": 20,
+        "times": 1,
+        "unitCost": 100,
+        "cost": 2000,
+        "priceStatus": "已核价",
+        "resourceId": 45
+      },
+      {
+        "label": "帝王谷门票",
+        "category": "门票",
+        "count": 20,
+        "times": 1,
+        "unitCost": 170,
+        "cost": 3400,
+        "priceStatus": "已核价",
+        "resourceId": 46
+      },
+      {
+        "label": "哈特谢普苏特神庙",
+        "category": null,
+        "count": 20,
+        "times": 1,
+        "unitCost": 100,
+        "cost": 2000,
+        "priceStatus": "已核价",
+        "resourceId": 47
+      },
+      {
+        "label": "尼罗河三桅帆船",
+        "category": null,
+        "count": 20,
+        "times": 1,
+        "unitCost": 160,
+        "cost": 3200,
+        "priceStatus": "已核价",
+        "resourceId": 49
+      },
+      {
+        "label": "标准团餐",
+        "category": "餐饮",
+        "count": 20,
+        "times": 13,
+        "unitCost": 60,
+        "cost": 15600,
+        "priceStatus": "已核价",
+        "resourceId": 24
+      },
+      {
+        "label": "特色餐",
+        "category": "餐饮",
+        "count": 20,
+        "times": 1,
+        "unitCost": 120,
+        "cost": 2400,
+        "priceStatus": "已核价",
+        "resourceId": 25
+      },
+      {
+        "label": "埃及旅游签证及代办",
+        "category": "签证",
+        "count": 20,
+        "times": 1,
+        "unitCost": 400,
+        "cost": 8000,
+        "priceStatus": "已核价",
+        "resourceId": 27
+      },
+      {
+        "label": "地接操作服务",
+        "category": "地接",
+        "count": 20,
+        "times": 1,
+        "unitCost": 550,
+        "cost": 11000,
+        "priceStatus": "已核价",
+        "resourceId": 23
+      }
+    ],
+    "quote": {
+      "currency": "CNY",
+      "status": "参考价",
+      "draft": false,
+      "totalCost": 129000,
+      "profit": 7000,
+      "totalPrice": 136000,
+      "pricePerHead": 6800,
+      "validUntil": "2026-12-19"
+    },
+    "assumptions": []
+  },
+  "after": {
+    "schema": "ykb.roadbook/1",
+    "inquiry": {
+      "id": 1,
+      "raw": "9月中旬，北京出发，20人，埃及8天，四星酒店含签证。希望性价比高",
+      "destination": "埃及",
+      "departureCity": "北京",
+      "departureDate": "2027-09-15",
+      "pax": 20,
+      "days": 8,
+      "nights": 7,
+      "flightIncluded": false,
+      "visaIncluded": true
+    },
+    "version": {
+      "id": 4,
+      "tier": "B",
+      "no": 2,
+      "name": "B 推荐版",
+      "parentId": 2,
+      "parentNo": 1,
+      "kind": "revise",
+      "request": "第三晚换一家好一点的酒店",
+      "changes": [
+        "第3晚酒店：四星，同等级里最好",
+        "人均 6,800 → 6,900（+100）"
+      ],
+      "createdAt": "2026-12-16 20:12",
+      "confirmedAt": null
+    },
+    "days": [
+      {
+        "day": 1,
+        "city": "开罗",
+        "title": "抵达开罗",
+        "sights": [],
+        "meals": {
+          "lunch": "团餐",
+          "dinner": "特色餐"
+        },
+        "stayNight": 1
+      },
+      {
+        "day": 2,
+        "city": "开罗",
+        "title": "开罗与吉萨古文明参观",
+        "sights": [
+          "埃及博物馆",
+          "吉萨金字塔区"
+        ],
+        "meals": {
+          "lunch": "团餐",
+          "dinner": "团餐"
+        },
+        "stayNight": 2
+      },
+      {
+        "day": 3,
+        "city": "开罗—阿斯旺",
+        "title": "开罗—阿斯旺",
+        "sights": [
+          "沿途陆路移动，入住后休息"
+        ],
+        "meals": {
+          "lunch": "团餐",
+          "dinner": "团餐"
+        },
+        "stayNight": 3
+      },
+      {
+        "day": 4,
+        "city": "阿斯旺",
+        "title": "阿斯旺尼罗河文化体验",
+        "sights": [
+          "尼罗河三桅帆船",
+          "菲莱神庙"
+        ],
+        "meals": {
+          "lunch": "团餐",
+          "dinner": "团餐"
+        },
+        "stayNight": 4
+      },
+      {
+        "day": 5,
+        "city": "阿斯旺—卢克索",
+        "title": "阿斯旺—卢克索",
+        "sights": [
+          "卢克索神庙",
+          "卡纳克神庙"
+        ],
+        "meals": {
+          "lunch": "团餐",
+          "dinner": "团餐"
+        },
+        "stayNight": 5
+      },
+      {
+        "day": 6,
+        "city": "卢克索—赫尔格达",
+        "title": "帝王谷—赫尔格达",
+        "sights": [
+          "哈特谢普苏特神庙",
+          "帝王谷"
+        ],
+        "meals": {
+          "lunch": "团餐",
+          "dinner": "团餐"
+        },
+        "stayNight": 6
+      },
+      {
+        "day": 7,
+        "city": "赫尔格达",
+        "title": "红海休整",
+        "sights": [
+          "红海海滨自由休整"
+        ],
+        "meals": {
+          "lunch": "团餐",
+          "dinner": "团餐"
+        },
+        "stayNight": 7
+      },
+      {
+        "day": 8,
+        "city": "赫尔格达—开罗",
+        "title": "赫尔格达—开罗，返程",
+        "sights": [],
+        "meals": {
+          "lunch": null,
+          "dinner": null
+        },
+        "stayNight": null
+      }
+    ],
+    "stays": [
+      {
+        "night": 1,
+        "city": "开罗",
+        "hotel": "开罗四星酒店 优选",
+        "resourceId": 2,
+        "level": "四星",
+        "roomType": "双人间",
+        "rooms": 10,
+        "unitCost": 600,
+        "cost": 6000,
+        "priceStatus": "参考价"
+      },
+      {
+        "night": 2,
+        "city": "开罗",
+        "hotel": "开罗四星酒店 优选",
+        "resourceId": 2,
+        "level": "四星",
+        "roomType": "双人间",
+        "rooms": 10,
+        "unitCost": 600,
+        "cost": 6000,
+        "priceStatus": "参考价"
+      },
+      {
+        "night": 3,
+        "city": "阿斯旺",
+        "hotel": "阿斯旺四星酒店 高评分",
+        "resourceId": 6,
+        "level": "四星",
+        "roomType": "双人间",
+        "rooms": 10,
+        "unitCost": 800,
+        "cost": 8000,
+        "priceStatus": "参考价"
+      },
+      {
+        "night": 4,
+        "city": "阿斯旺",
+        "hotel": "阿斯旺四星酒店 优选",
+        "resourceId": 5,
+        "level": "四星",
+        "roomType": "双人间",
+        "rooms": 10,
+        "unitCost": 600,
+        "cost": 6000,
+        "priceStatus": "参考价"
+      },
+      {
+        "night": 5,
+        "city": "卢克索",
+        "hotel": "卢克索四星酒店 优选",
+        "resourceId": 8,
+        "level": "四星",
+        "roomType": "双人间",
+        "rooms": 10,
+        "unitCost": 600,
+        "cost": 6000,
+        "priceStatus": "参考价"
+      },
+      {
+        "night": 6,
+        "city": "赫尔格达",
+        "hotel": "赫尔格达四星酒店 优选",
+        "resourceId": 11,
+        "level": "四星",
+        "roomType": "双人间",
+        "rooms": 10,
+        "unitCost": 600,
+        "cost": 6000,
+        "priceStatus": "参考价"
+      },
+      {
+        "night": 7,
+        "city": "赫尔格达",
+        "hotel": "赫尔格达四星酒店 优选",
+        "resourceId": 11,
+        "level": "四星",
+        "roomType": "双人间",
+        "rooms": 10,
+        "unitCost": 600,
+        "cost": 6000,
+        "priceStatus": "参考价"
+      }
+    ],
+    "costItems": [
+      {
+        "label": "开罗四星酒店 第1–2晚",
+        "category": "酒店",
+        "count": 10,
+        "times": 2,
+        "unitCost": 600,
+        "cost": 12000,
+        "priceStatus": "参考价",
+        "resourceId": 2
+      },
+      {
+        "label": "阿斯旺四星酒店 第3晚",
+        "category": "酒店",
+        "count": 10,
+        "times": 1,
+        "unitCost": 800,
+        "cost": 8000,
+        "priceStatus": "参考价",
+        "resourceId": 6
+      },
+      {
+        "label": "阿斯旺四星酒店 第4晚",
+        "category": "酒店",
+        "count": 10,
+        "times": 1,
+        "unitCost": 600,
+        "cost": 6000,
+        "priceStatus": "参考价",
+        "resourceId": 5
+      },
+      {
+        "label": "卢克索四星酒店 第5晚",
+        "category": "酒店",
+        "count": 10,
+        "times": 1,
+        "unitCost": 600,
+        "cost": 6000,
+        "priceStatus": "参考价",
+        "resourceId": 8
+      },
+      {
+        "label": "赫尔格达四星酒店 第6–7晚",
+        "category": "酒店",
+        "count": 10,
+        "times": 2,
+        "unitCost": 600,
+        "cost": 12000,
+        "priceStatus": "参考价",
+        "resourceId": 11
+      },
+      {
+        "label": "45 座旅游大巴",
+        "category": "用车",
+        "count": 1,
+        "times": 8,
+        "unitCost": 1600,
+        "cost": 12800,
+        "priceStatus": "已核价",
+        "resourceId": 20
+      },
+      {
+        "label": "中文导游",
+        "category": "导游",
+        "count": 1,
+        "times": 8,
+        "unitCost": 1500,
+        "cost": 12000,
+        "priceStatus": "已核价",
+        "resourceId": 22
+      },
+      {
+        "label": "城市间陆路包车",
+        "category": "内陆交通",
+        "count": 1,
+        "times": 1,
+        "unitCost": 3200,
+        "cost": 3200,
+        "priceStatus": "已核价",
+        "resourceId": 37
+      },
+      {
+        "label": "吉萨金字塔区门票",
+        "category": "门票",
+        "count": 20,
+        "times": 1,
+        "unitCost": 180,
+        "cost": 3600,
+        "priceStatus": "已核价",
+        "resourceId": 41
+      },
+      {
+        "label": "埃及博物馆门票",
+        "category": "门票",
+        "count": 20,
+        "times": 1,
+        "unitCost": 150,
+        "cost": 3000,
+        "priceStatus": "已核价",
+        "resourceId": 42
+      },
+      {
+        "label": "菲莱神庙门票",
+        "category": "门票",
+        "count": 20,
+        "times": 1,
+        "unitCost": 110,
+        "cost": 2200,
+        "priceStatus": "已核价",
+        "resourceId": 43
+      },
+      {
+        "label": "卡纳克神庙门票",
+        "category": "门票",
+        "count": 20,
+        "times": 1,
+        "unitCost": 130,
+        "cost": 2600,
+        "priceStatus": "已核价",
+        "resourceId": 44
+      },
+      {
+        "label": "卢克索神庙门票",
+        "category": "门票",
+        "count": 20,
+        "times": 1,
+        "unitCost": 100,
+        "cost": 2000,
+        "priceStatus": "已核价",
+        "resourceId": 45
+      },
+      {
+        "label": "帝王谷门票",
+        "category": "门票",
+        "count": 20,
+        "times": 1,
+        "unitCost": 170,
+        "cost": 3400,
+        "priceStatus": "已核价",
+        "resourceId": 46
+      },
+      {
+        "label": "哈特谢普苏特神庙",
+        "category": null,
+        "count": 20,
+        "times": 1,
+        "unitCost": 100,
+        "cost": 2000,
+        "priceStatus": "已核价",
+        "resourceId": 47
+      },
+      {
+        "label": "尼罗河三桅帆船",
+        "category": null,
+        "count": 20,
+        "times": 1,
+        "unitCost": 160,
+        "cost": 3200,
+        "priceStatus": "已核价",
+        "resourceId": 49
+      },
+      {
+        "label": "标准团餐",
+        "category": "餐饮",
+        "count": 20,
+        "times": 13,
+        "unitCost": 60,
+        "cost": 15600,
+        "priceStatus": "已核价",
+        "resourceId": 24
+      },
+      {
+        "label": "特色餐",
+        "category": "餐饮",
+        "count": 20,
+        "times": 1,
+        "unitCost": 120,
+        "cost": 2400,
+        "priceStatus": "已核价",
+        "resourceId": 25
+      },
+      {
+        "label": "埃及旅游签证及代办",
+        "category": "签证",
+        "count": 20,
+        "times": 1,
+        "unitCost": 400,
+        "cost": 8000,
+        "priceStatus": "已核价",
+        "resourceId": 27
+      },
+      {
+        "label": "地接操作服务",
+        "category": "地接",
+        "count": 20,
+        "times": 1,
+        "unitCost": 550,
+        "cost": 11000,
+        "priceStatus": "已核价",
+        "resourceId": 23
+      }
+    ],
+    "quote": {
+      "currency": "CNY",
+      "status": "参考价",
+      "draft": false,
+      "totalCost": 131000,
+      "profit": 7000,
+      "totalPrice": 138000,
+      "pricePerHead": 6900,
+      "validUntil": "2026-12-19"
+    },
+    "assumptions": []
+  }
+}

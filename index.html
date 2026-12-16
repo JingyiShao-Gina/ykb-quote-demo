@@ -46,7 +46,7 @@ td.num{text-align:right;white-space:nowrap}
 #busy{position:fixed;inset:0;background:rgba(255,255,255,.7);display:none;place-items:center;z-index:50}#busy div{background:#1f2329;color:#fff;padding:14px 22px;border-radius:10px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1f2329;color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:60;max-width:80vw}
 .empty{text-align:center;color:#8f959e;padding:60px 0}
-.sales{display:none}body.is-sales .sales{display:revert}body.is-sales .dist{display:none}
+.sales{display:none}body:not(.is-sales) .nav .in{display:none!important}.fullb{border:0;background:none;color:#245bdb;cursor:pointer;font:inherit;font-size:12px;padding:0;text-decoration:underline}body.is-sales .sales{display:revert}body.is-sales .dist{display:none}
 .chk li{list-style:none;margin:3px 0}.chk{padding-left:0}
 .steps{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #e3e5e8;border-radius:12px;padding:12px 16px;margin-bottom:14px;overflow-x:auto}
 .steps a{display:flex;align-items:center;gap:6px;white-space:nowrap;color:#8f959e;cursor:pointer;font-size:13px}.steps a.off{cursor:default;opacity:.5}
@@ -107,7 +107,7 @@ td.num{text-align:right;white-space:nowrap}
 <div class="app">
 <aside>
   <div class="brand">游客邦 · 询报价<small>MVP 网上演示版 · 测试数据</small></div>
-  <div class="nav"><a id="navNew" onclick="go('new')">＋ 新建询价</a><a id="navSet" onclick="go('settings')">⚙ 核价设置</a><a id="navRes" onclick="go('res')">▦ 资源库</a></div>
+  <div class="nav"><a id="navNew" onclick="go('new')">＋ 新建询价</a><a id="navSet" class="in" onclick="go('settings')">⚙ 核价设置</a><a id="navRes" class="in" onclick="go('res')">▦ 资源库</a><a id="navStat" class="in" onclick="go('stat')">◷ 效率统计</a></div>
   <div class="sect" id="listTitle">我的询价</div>
   <div class="list" id="list"></div>
   <div class="demo-note">演示版：不连 AI，两个示例按公司给的报价单整理；改需求用简单规则代替 AI。价格是测试数据。数据只存在你自己的浏览器里。
@@ -120,14 +120,15 @@ td.num{text-align:right;white-space:nowrap}
 </main>
 </div>
 <div id="busy"><div id="busyText">处理中…</div></div><div id="toast"></div>
-<script src="data.js"></script><script src="engine.js"></script>
+<script src="data.js?v=20261216b"></script><script src="engine.js?v=20261216b"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const money = x => x == null ? '—' : '¥' + Number(x).toLocaleString('zh-CN');
 const TAG = {'已核价':'ok','正式价':'ok','参考价':'ref','待核价':'miss','在预算内':'ok','超预算':'miss','无法比较':'','已成交':'ok'};
 const tag = t => `<span class="tag ${TAG[t]||''}">${esc(t)}</span>`;
-const stTag = v => v.quote.status==='正式价' && !v.confirmed ? `<span class="tag ref">已核价·待销售确认</span>` : tag(v.quote.status);
+const stTag = v => (v.quote.draft?'<span class="tag">草案</span> ':'') + stTag0(v);
+const stTag0 = v => v.quote.status==='正式价' && !v.confirmed ? `<span class="tag ref">已核价·${v.quote.draft?'待定日期':'待销售确认'}</span>` : tag(v.quote.status);
 let S = { page:'new', inq:null, sel:{}, focus:null, role: localStorage.ykbRole || 'dist' };
 
 async function api(path, body, busyText) {
@@ -159,8 +160,8 @@ async function loadList(){
   $('#list').innerHTML = (S.role==='sales' ? `<div class="sect" style="padding:6px 10px 4px">待我处理（${todo.length}）</div>${todo.map(item).join('') || '<div class="muted" style="padding:4px 10px 8px">没有待处理的</div>'}<div class="sect" style="padding:10px 10px 4px">全部询价</div>` : '')
     + (xs.map(item).join('') || '<div class="muted" style="padding:8px 10px">还没有询价</div>');
 }
-function go(p){ S.page=p; S.inq=null; ['navNew','navSet','navRes'].forEach(id=>$('#'+id).classList.remove('on')); ({new:'navNew',settings:'navSet',res:'navRes'})[p] && $('#'+({new:'navNew',settings:'navSet',res:'navRes'})[p]).classList.add('on'); render(); loadList(); }
-async function openInq(id){ S.step=null; S.dir=''; S.wxn=0; S.dtab=null; S.inq = await api('/api/inquiries/'+id); S.page='inq'; ['navNew','navSet','navRes'].forEach(i=>$('#'+i).classList.remove('on')); render(); loadList(); }
+function go(p){ if(p!=='new' && S.role!=='sales') p='new'; S.page=p; S.inq=null; ['navNew','navSet','navRes','navStat'].forEach(id=>$('#'+id).classList.remove('on')); ({new:'navNew',settings:'navSet',res:'navRes',stat:'navStat'})[p] && $('#'+({new:'navNew',settings:'navSet',res:'navRes',stat:'navStat'})[p]).classList.add('on'); render(); loadList(); }
+async function openInq(id){ S.step=null; S.dir=''; S.wxn=0; S.dtab=null; S.inq = await api('/api/inquiries/'+id); S.page='inq'; ['navNew','navSet','navRes','navStat'].forEach(i=>$('#'+i).classList.remove('on')); render(); loadList(); }
 function setInq(q){ S.inq=q; render(); loadList(); }
 
 function render(){
@@ -168,15 +169,16 @@ function render(){
   if (S.page==='new'){ $('#title').textContent='新建询价'; v.innerHTML = `
     <div class="card"><h2><span class="n">1</span>贴入客户询价</h2>
       <p class="muted">把客户的微信原话贴进来，或直接写需求。提交后会整理出已明确的信息、要追问的问题，并写好一条可以直接转发给客户的追问。</p>
-      <div class="banner info">演示版：不连 AI，有两个示例，按公司给的报价单整理。写到埃及或纽约就会用对应的示例。</div>
+      <div class="banner info">演示版：不连 AI，有两个示例，按公司给的报价单整理。写到埃及或纽约就会用对应的示例；日期、人数、天数、酒店、签证、机票和预算按你写的读，可以自己改。</div>
       <div class="row" style="margin-bottom:8px"><span class="muted">填入示例：</span>${Object.values(DEMO.cases).map(c=>`<button class="btn sm" onclick="$('#raw').value=DEMO.cases['${c.key}'].raw">${esc(c.short)}</button>`).join('')}</div>
       <textarea id="raw">${esc(DEMO.cases['埃及'].raw)}</textarea>
       <div class="row" style="margin-top:10px"><button class="btn pri" onclick="submitNew()">提交询价</button></div></div>`; return; }
   if (S.page==='settings') return renderSettings();
   if (S.page==='res') return renderRes();
+  if (S.page==='stat') return renderStat();
   renderInq();
 }
-async function submitNew(){ const raw=$('#raw').value.trim(); if(!raw) return toast('请先贴入客户询价'); S.page='inq'; ['navNew','navSet','navRes'].forEach(i=>$('#'+i).classList.remove('on')); S.step=2; S.dir='fwd'; S.wxn=0; setInq(await api('/api/inquiries',{raw},'正在整理需求…（约 10–30 秒）')); }
+async function submitNew(){ const raw=$('#raw').value.trim(); if(!raw) return toast('请先贴入客户询价'); S.page='inq'; ['navNew','navSet','navRes','navStat'].forEach(i=>$('#'+i).classList.remove('on')); S.step=2; S.dir='fwd'; S.wxn=0; setInq(await api('/api/inquiries',{raw},'正在整理需求…（约 10–30 秒）')); }
 
 function latest(tier){ const vs=S.inq.versions.filter(v=>v.tier===tier); return vs[vs.length-1]; }
 function curV(tier){ const id=S.sel[tier]; return S.inq.versions.find(v=>v.id===id) || latest(tier); }
@@ -243,7 +245,7 @@ function askItems(){ const ex=S.inq.extract||{}, n=S.inq.needs||{}, ans=n.ask_an
   return (ex.ask_all||ex.ask||[]).map(t=>{ const k=askKey(t);
     if (ans[t]) return {t,k,done:true,val:ans[t],how:'手动'};
     if (reo.includes(t)) return {t,k,done:false};
-    if (!open.includes(t)) return {t,k,done:true,val:(k && n[k]!=null && n[k]!=='') ? needText(k,n[k]) : '客户已回复',how:'客户回复'};
+    if (!open.includes(t)) return {t,k,done:true,val:(k && n[k]!=null && n[k]!=='') ? needText(k,n[k]) : '客户已回复',how:(S.inq.replies||[]).length?'客户回复':'已填写'};
     return {t,k,done:false}; }); }
 function askList(){ const it=askItems(); if(!it.length) return '<p class="muted">信息齐了，不用追问</p>';
   return `<ul class="ticks">${it.map((x,i)=>`<li class="${x.done?'done':''}"><label><input type="checkbox" ${x.done?'checked':''} onchange="tickAsk(${i},this.checked)"><span>${esc(x.t)}</span></label>
@@ -259,7 +261,9 @@ async function saveAsk(i){ const x=askItems()[i], v=$('#ma'+i).value.trim(); if(
   const n=S.inq.needs||{}, ans=Object.assign({}, n.ask_answers||{}); ans[x.t]=v; const ch={ask_answers:ans, ask_reopen:(n.ask_reopen||[]).filter(t=>t!==x.t)};
   if(x.k){ const pv=parseAns(x.k,v); if(pv==null) return toast(x.k==='date'?'日期没认出来，请写成「9月15日」或「2027-09-15」':'没认出来，请换种写法'); ch[x.k]=pv; }
   S.inq = await api(`/api/inquiries/${S.inq.id}/needs`, ch); render(); toast('已填好'); }
-async function tickAsk(i,on){ const x=askItems()[i], n=S.inq.needs||{}, ans=Object.assign({}, n.ask_answers||{}), ch={};
+async function tickAsk(i,on){ const x=askItems()[i], n=S.inq.needs||{};
+  if(on && x.k && x.k!=='rooms' && (n[x.k]==null||n[x.k]==='')){ (S.manOpen=S.manOpen||{})[i]=1; render(); return toast('请先填写答案，这一项会影响价格'); }
+  const ans=Object.assign({}, n.ask_answers||{}), ch={};
   let reo=(n.ask_reopen||[]).filter(t=>t!==x.t);
   if(on){ ans[x.t]='已确认'; } else { delete ans[x.t]; reo.push(x.t); if(x.k) ch[x.k]=null; (S.manOpen=S.manOpen||{})[i]=1; }
   ch.ask_answers=ans; ch.ask_reopen=reo; S.inq = await api(`/api/inquiries/${S.inq.id}/needs`, ch); render(); }
@@ -276,15 +280,15 @@ async function makePlans(manual){ try { S.inq = await api(`/api/inquiries/${S.in
 function manualHtml(){ if(!S.manual) return ''; const n=S.inq.needs||{}, nights=+n.nights||((+n.days||8)-1);
   return `<div class="card manual-card"><h2>手动出方案 <span class="muted">不用 AI，按固定模板出三档，价格照样由资源库算</span></h2>
     ${S.manual.err?`<div class="banner miss">AI 出方案没成功：${esc(S.manual.err)}。可以重试，也可以手动接手。</div>`:''}
-    <label>每晚住哪里（一共 ${nights} 晚，写「城市 晚数」）</label><input id="stays" value="${esc(S.manual.stays||(DEMO.cases[n.destination]||DEMO.cases['埃及']).stays)}">
+    <label>每晚住哪里（一共 ${nights} 晚，写「城市 晚数」）</label><input id="stays" value="${esc(S.manual.stays||YKB.API.stays(S.inq.id))}">
     <p class="muted" style="margin:6px 0">三档默认：A 同等级偏经济 + 中巴、不含升级体验；B 位置好 + 大巴 + 2 项升级体验；C 升一档 + 豪华大巴 + 专业讲解 + 3 项升级体验。出来后可以在「方案详情」里改。</p>
     <div class="row"><button class="btn pri" onclick="S.manual.stays=$('#stays').value; makePlans({stays:$('#stays').value})">按这个出方案</button>
       ${S.manual.err?'<button class="btn" onclick="makePlans()">重试 AI</button>':''}<button class="btn" onclick="S.manual=null;render()">取消</button></div></div>`; }
 
 function budgetLine(b){
   if(!b) return '<span class="muted">客户没给预算，不做预算检查</span>';
-  if(b.result==='无法比较') return `预算 ${tag('无法比较')} <span class="muted">${esc(b.reason)}</span>`;
-  return `预算 ${tag(b.result)} ${b.diff_per_head>0?`每人 +${money(b.diff_per_head)}，全团 +${money(b.diff_total)}`:`每人低 ${money(-b.diff_per_head)}`}`;
+  if(b.result==='无法比较'||b.result==='口径不一致') return `预算 ${tag(b.result)} <span class="muted">${esc(b.reason)}</span>`;
+  return `预算 ${tag(b.result)} ${b.diff_per_head>0?`每人 +${money(b.diff_per_head)}，全团 +${money(b.diff_total)}`:`每人低 ${money(-b.diff_per_head)}`}${b.align_note?` <span class="muted">（${esc(b.align_note)}）</span>`:''}`;
 }
 function renderPlans(){
   const q=S.inq, focus=S.focus||'B';
@@ -294,6 +298,8 @@ function renderPlans(){
   for (const t of (q.todo||[]).filter(t=>t.status==='done').slice(-2)) h += `<div class="banner info">${esc(t.kind_cn)}已处理：${esc(t.result||'')}（${esc(t.done_at||'')}）</div>`;
   if (q.deal) h += `<div class="banner ok">已成交：${esc(q.deal.label)}，全团 ${money(q.deal.price)}（每人 ${money(q.deal.per_head)}），${esc(q.deal.at)}${q.deal.approver?'，主管 '+esc(q.deal.approver)+' 批准：'+esc(q.deal.reason||''):''}。${esc(q.deal.note)}</div>`;
   const a = (latest('B')||{}).quote?.assumptions||[]; if (a.length) h += `<div class="banner info">按默认假设：${a.map(esc).join('；')}</div>`;
+  const sv=['A','B','C'].map(curV).filter(Boolean); if (!q.deal && sv.some(v=>v.stale==='plan')) h += `<div class="banner ref">天数、酒店等级或目的地改过，下面还是按原来的需求算的，请点下面的「重新出三个方案」。</div>`;
+  else if (!q.deal && sv.some(v=>v.stale)) h += `<div class="banner ref">需求改过，有方案还是按原来的算的。<a style="cursor:pointer;text-decoration:underline" onclick="repriceAll()">按最新需求全部重新核价</a></div>`;
   h += `<div class="grid3">`;
   for (const t of ['A','B','C']) {
     const v=curV(t); if(!v) continue; const qt=v.quote, all=q.versions.filter(x=>x.tier===t);
@@ -303,7 +309,7 @@ function renderPlans(){
         :`<div class="pend"><div class="pend-t">待核价</div>
           <div class="pend-p">${qt.from_per_head?`每人 <b>${money(qt.from_per_head)}</b> 起`:''}<small>已核部分，补价后出总价</small></div>
           <div class="pend-m">还差 ${qt.counts['待核价']} 项：${(qt.missing||[]).map(esc).join('、')||'见明细'}</div></div>`}
-      <div class="kv"><span>全团</span><span>${qt.price!=null?money(qt.price):'<span class="muted">待核后出</span>'}${qt.draft?' <span class="tag">草案</span>':''}</span>
+      <div class="kv"><span>全团</span><span>${qt.price!=null?money(qt.price):'<span class="muted">待核后出</span>'}</span>
         <span class="sales">成本</span><span class="sales">${money(qt.cost ?? qt.cost_known)}${qt.cost==null?'（已核部分）':''}</span>
         <span class="sales">毛利</span><span class="sales">${money(qt.profit)}${qt.profit&&qt.price?'（'+Math.round(qt.profit/qt.price*100)+'%）':''}</span>
         <span>核价</span><span>已核 ${qt.counts['已核价']} · 参考 ${qt.counts['参考价']} · 待核 ${qt.counts['待核价']}</span>
@@ -328,11 +334,12 @@ function gapHtml(){
     if (g>35) items.push(`<span class="muted">C 可以在方案详情里「改需求」降一点（比如去掉一项升级体验、换同档便宜一点的酒店），或者就作为高端选项保留</span>`); }
   return items.length ? `<div class="gap"><b>价差检查</b> <span class="muted">目标：A 比 B 低约 15%，C 比 B 高约 25%–30%</span><div>${items.join('　·　')}</div></div>` : '';
 }
+async function repriceAll(){ for(const t of ['A','B','C']){ const v=curV(t); if(v&&v.stale==='price'){ const r=await api(`/api/versions/${v.id}/reprice`,{},'重新核价…'); S.inq=r.inquiry; S.sel[t]=r.new_version; } } render(); loadList(); toast('已按最新需求重新核价'); }
 function pickV(t,id){ S.sel[t]=id; S.focus=t; render(); }
 // ---------------- 方案详情 ----------------
 const isSales = () => S.role==='sales';
 const ratioOf = qt => { const sp=qt.settings_used||{}; return (qt.price&&qt.cost) ? qt.price/qt.cost : (sp.profit&&sp.profit.mode==='ratio' ? 1+sp.profit.value : 1); };
-const stText = v => v.quote.status==='正式价' && !v.confirmed ? '已核价，待销售确认' : v.quote.status;
+const stText = v => (v.quote.draft?'草案，':'') + (v.quote.status==='正式价' && !v.confirmed ? '已核价，待销售确认' : v.quote.status);
 function setTab(t){ S.dtab=t; render(); }
 function siblings(v){ return S.inq.versions.filter(x=>x.tier===v.tier && x.id!==v.id); }
 function baseOf(v){ const sib=siblings(v); return sib.find(x=>x.id===(S.cmp||{})[v.id]) || sib.find(x=>x.id===v.parent_id) || sib[sib.length-1]; }
@@ -351,28 +358,34 @@ function heroHtml(v, need){
   const expired = qt.valid_until && qt.valid_until < new Date().toLocaleDateString('sv');
   let note='', act='';
   if (q.deal) note = q.deal.version_id===v.id ? '这一版已成交。' : `已成交的是：${esc(q.deal.label)}。`;
+  else if (v.stale==='plan') { note='天数、酒店等级或目的地改过，这一版还是按原来的需求算的。'; act=`<button class="btn pri" onclick="goStep(3)">去重新出方案</button>`; }
+  else if (v.stale) { note='人数、日期、机票或签证改过，这一版还是按原来的需求算的。'; act=`<button class="btn pri" onclick="doReprice(${v.id})">按最新需求重新核价</button>`; }
+  else if ((v.full||[]).length) { note=`${esc(v.full.join('、'))} 满房，这一版不能直接下单，重新核价会换成同等级其他酒店。`; act=`<button class="btn pri" onclick="doReprice(${v.id})">换一家，重新核价</button>`; }
   else if (need) {
-    note = qt.status==='待核价' ? isSales() ? `${esc(qt.message)}，补齐后才有总价。` : `还有 ${qt.counts['待核价']} 项待核价，销售补齐后才有总价。` : `有 ${need} 项是参考价，发给客户时会标「以最终核价为准」，核成正式价后才能下单。`;
+    note = qt.status==='待核价' ? isSales() ? `${esc(qt.message)}，补齐后才有总价。` : `还有 ${qt.counts['待核价']} 项待核价，销售补齐后才有总价。` : `有 ${need} 项是参考价，发给客户时会标「以最终核价为准」，核成正式价后才能下单。`; if (qt.draft) note = '还没有具体出发日期，先作为草案。' + note;
     act = isSales() ? `<button class="btn pri" onclick="setTab('fee')">去补价（${need} 项）</button>`
       : asked ? `<button class="btn" disabled>已提交，等销售核价</button>` : `<button class="btn pri" onclick="doRequest(${v.id},'price')">请销售核价</button>`;
+  } else if (qt.draft) { note='价格已核，但还没有具体出发日期，只能算草案。'; act=`<button class="btn pri" onclick="goStep(2)">去填出发日期</button>`;
   } else if (!v.confirmed) {
     note = '全部已核价，等销售确认后成为正式报价。';
     act = isSales() ? `<button class="btn pri" onclick="doConfirm(${v.id})">确认为正式报价</button>` : `<button class="btn pri" onclick="setTab('order')">去下单</button>`;
   } else { note = `销售已于 ${esc(v.confirmed.at)} 确认为正式报价，可以发给客户、下单。`; act = `<button class="btn pri" onclick="setTab('order')">去下单</button>`; }
   const cell=(k,x)=>`<div><span>${k}</span><b>${x}</b></div>`;
   return `<div class="card hero">
-    <div class="hero-h"><h2>${esc(v.sel.name)}</h2>${stTag(v)}${qt.draft?'<span class="tag">草案</span>':''}
+    <div class="hero-h"><h2>${esc(v.sel.name)}</h2>${stTag(v)}
       <div class="vers">${vs.map(x=>`<button class="${x.id===v.id?'on':''}" onclick="pickV('${v.tier}',${x.id})">第 ${x.no} 版${x.id===vs[vs.length-1].id&&vs.length>1?'（最新）':''}</button>`).join('')}</div></div>
     <div class="hero-m"><div class="hero-p">${qt.per_head?`${money(qt.per_head)}<small> /人</small>`:qt.from_per_head?`${money(qt.from_per_head)}<small> /人 起</small>`:'待核价'}</div>
       <div class="facts">${cell('全团'+(qt.pax?`（${qt.pax} 人）`:''), qt.price!=null?money(qt.price):'待核后出')}
-        ${cell('客户预算', b&&b.budget_per_head?`${money(b.budget_per_head)} /人 ${tag(b.result)}`:'未提供')}
+        ${cell('客户预算', b&&b.budget_per_head?`${money(b.budget_per_head)} /人 ${tag(b.result)}${b.align_note?`<span class="muted" style="display:block;font-weight:400;max-width:260px">${esc(b.align_note)}</span>`:''}`:'未提供')}
         ${cell('有效期至', esc(qt.valid_until)+(expired?' <span class="tag miss">已过期</span>':''))}
         ${isSales()?cell('成本'+(qt.cost==null?'（已核部分）':''), money(qt.cost??qt.cost_known))+cell('毛利', money(qt.profit)+(qt.profit&&qt.price?`（${Math.round(qt.profit/qt.price*100)}%）`:'')):''}</div></div>
     <div class="hero-f"><span class="hero-n">${note}</span>
-      <span class="exp"><span class="muted">导出</span><a target="_blank" href="quote.html?v=${v.id}">报价单</a><a target="_blank" href="itinerary.html?v=${v.id}">行程单</a><a target="_blank" href="itinerary.html?v=${v.id}&kind=brochure">产品介绍册</a></span>${act}</div></div>`;
+      <span class="exp"><span class="muted">导出</span><a target="_blank" href="quote.html?v=${v.id}">报价单</a><a target="_blank" href="itinerary.html?v=${v.id}">行程单</a><a target="_blank" href="itinerary.html?v=${v.id}&kind=brochure">产品介绍册</a>${isSales()?`<a style="cursor:pointer" onclick="saveJson(${v.id})">路书 JSON</a>`:''}</span>${act}</div></div>`;
 }
+function saveJson(id){ const d=YKB.roadbook(id), a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));
+  a.download=`路书-${d.inquiry.destination}-${d.version.tier}-第${d.version.no}版.json`; document.body.appendChild(a); a.click(); a.remove(); toast('已下载。里面有采购价，只给内部用'); }
 function contentHtml(v){
-  const qt=v.quote, days=YKB.dayPlan(S.inq.route||[], qt), opt=qt.optional || (v.sel.optional_extras||[]).map(x=>({name:x, per_head:null, status:''})), h=hl(v);
+  const qt=v.quote, days=YKB.dayPlan(v.route||S.inq.route||[], qt), opt=qt.optional || (v.sel.optional_extras||[]).map(x=>({name:x, per_head:null, status:''})), h=hl(v);
   return `<div class="hls">${Object.keys(h).map(k=>`<div><span>${esc(k)}</span>${esc(h[k])}</div>`).join('')}</div>
     <h4>每天安排</h4>
     <div class="days">${days.map(d=>`<div class="day"><i>第 ${d.day} 天</i><div><b>${esc(d.title||d.city)}</b>${d.sights.length?`<p>${d.sights.map(esc).join('、')}</p>`:''}</div>
@@ -382,7 +395,7 @@ function contentHtml(v){
 function reviseHtml(v){
   const b=v.budget;
   return `<div class="card"><h2>想改这个方案？ <span class="muted">会生成新版本，旧版本保留，并自动打开新旧对比</span></h2>
-    <textarea id="rev" style="min-height:60px" oninput="(S.revText=S.revText||{})[${v.id}]=this.value" placeholder="例：第三晚想换一家好一点的酒店 / 去掉一项升级体验 / 用车换成中巴">${esc((S.revText||{})[v.id]||'')}</textarea>
+    <textarea id="rev" style="min-height:60px" oninput="(S.revText=S.revText||{})[${v.id}]=this.value" placeholder="例：第三晚想换一家好一点的酒店 / 少一天 / 机票也含上 / 提高餐标 / 人数改成25人（可以一次写几条，用逗号隔开）">${esc((S.revText||{})[v.id]||'')}</textarea>
     <div class="row" style="margin-top:8px"><button class="btn pri" onclick="doRevise(${v.id})">按要求修改</button>
       ${b&&b.result==='超预算'?`<button class="btn" onclick="doRevise(${v.id},'降低成本，控制在客户预算每人 ${b.budget_per_head} 元以内')">帮我降到预算内</button>`:''}</div></div>`;
 }
@@ -390,7 +403,7 @@ function feeHtml(v){
   // 对客价：按这一版的加价比例摊到每一项（分销商看对客价，销售多看采购价）
   const qt=v.quote, ratio=ratioOf(qt), cp=x=>x==null?null:Math.round(x*ratio), sales=isSales();
   const need=qt.lines.filter(l=>l.status!=='已核价'), done=qt.lines.filter(l=>l.status==='已核价'), wait='<span class="muted">待核</span>';
-  const tr = l => `<tr><td>${esc(l.label)}<div class="muted">${esc(l.resource?.name||'')}</div></td><td>${l.count} × ${l.times}</td>
+  const tr = l => `<tr><td>${esc(l.label)}<div class="muted">${esc(l.resource?.name||'')}${sales&&l.category==='酒店'&&l.resource&&!S.inq.deal?((v.full||[]).includes(YKB.clean(l.resource.name))?` <span class="tag miss">满房</span> <button class="fullb" onclick="doFull(${v.id},${l.resource.id},false)">取消</button>`:` <button class="fullb" onclick="doFull(${v.id},${l.resource.id},true)">标记满房</button>`):''}</div></td><td>${l.count} × ${l.times}</td>
       <td class="num">${l.unit_price!=null?money(cp(l.unit_price)):wait}</td><td class="num">${l.subtotal!=null?money(cp(l.subtotal)):wait}</td>
       ${sales?`<td class="num">${money(l.unit_price)}</td><td class="num">${money(l.subtotal)}</td>`:''}<td>${tag(l.status)}${l.status!=='已核价'?`<div class="muted">${sales?esc(l.how):l.status==='参考价'?'按参考价估算，以销售核价为准':'等销售问价'}</div>`:''}</td>
       ${sales&&need.length?`<td>${l.status!=='已核价'?`<input data-fill="${esc(l.label)}" type="number" placeholder="${l.resource?(l.resource.baseMin===l.resource.baseMax?'预算价 '+l.resource.baseMin:'参考 '+l.resource.baseMin+'–'+l.resource.baseMax):'问供应商'}" style="width:130px">`:''}</td>`:''}</tr>`;
@@ -405,12 +418,12 @@ function orderHtml(v){
   const q=S.inq, qt=v.quote, d=q.deal;
   if (d) return `<div class="banner ok">已成交：${esc(d.label)}，全团 ${money(d.price)}（每人 ${money(d.per_head)}），${esc(d.at)}${d.approver?'，主管 '+esc(d.approver)+' 批准：'+esc(d.reason||''):''}。</div>`;
   const asked=(q.todo||[]).some(t=>t.status==='open'&&t.kind==='order'&&t.version_id===v.id);
-  const left=qt.counts['待核价']+qt.counts['参考价'];
-  const why = qt.status!=='正式价' ? `还有 ${left} 项没核成正式价，核完才能下单。` : isSales()&&!v.confirmed ? '先点上面的「确认为正式报价」，才能确认成交。' : '';
-  return `<div class="grid2"><div><h4 style="margin-top:0">下单检查</h4><div id="chk">${chkHtml(route(`/api/versions/${v.id}/check`))}</div></div>
+  const left=qt.counts['待核价']+qt.counts['参考价'], chk=route(`/api/versions/${v.id}/check`);
+  const why = chk.hard && qt.status==='正式价' ? chk.hard+'。' : qt.status!=='正式价' ? `还有 ${left} 项没核成正式价，核完才能下单。` : isSales()&&!v.confirmed ? '先点上面的「确认为正式报价」，才能确认成交。' : '';
+  return `<div class="grid2"><div><h4 style="margin-top:0">下单检查</h4><div id="chk">${chkHtml(chk)}</div>${chk.need_agree?`<button class="btn sm" style="margin-top:8px" onclick="doAgree(${v.id})">客户已同意新价格</button>`:''}</div>
     <div><h4 style="margin-top:0">${isSales()?'确认成交':'提交下单申请'}</h4><p class="muted" style="margin:0 0 8px">定制团没有对应产品，按这一版的报价快照下单。</p>
-      ${isSales()?`<button class="btn pri" onclick="doOrder(${v.id})" ${!v.confirmed?'disabled':''}>确认成交这一版</button>`
-        :`<button class="btn pri" onclick="doRequest(${v.id},'order')" ${qt.status!=='正式价'||asked?'disabled':''}>${asked?'已提交，等销售确认':'提交给销售确认'}</button>`}
+      ${isSales()?`<button class="btn pri" onclick="doOrder(${v.id})" ${!v.confirmed||chk.hard?'disabled':''}>确认成交这一版</button>`
+        :`<button class="btn pri" onclick="doRequest(${v.id},'order')" ${qt.status!=='正式价'||chk.hard||asked?'disabled':''}>${asked?'已提交，等销售确认':'提交给销售确认'}</button>`}
       ${why?`<p class="warnt">${why}</p>`:''}
       ${isSales()?`<h4>改价 <span class="muted">会生成新版本，需重新确认</span></h4><div class="row"><input id="ph" type="number" style="width:140px" placeholder="每人价格" value="${qt.per_head||''}"><button class="btn" onclick="doAdjust(${v.id})" ${qt.per_head?'':'disabled'}>改价</button></div>`:''}</div></div>`;
 }
@@ -433,6 +446,12 @@ function compareRows(a, b){
   row('价格','报价状态',stText(a),stText(b));
   if (a.budget||b.budget) row('价格','客户预算',a.budget?a.budget.result:'—',b.budget?b.budget.result:'—');
   if (isSales()) { row('价格','成本',money(qa.cost??qa.cost_known),money(qb.cost??qb.cost_known)); row('价格','毛利',money(qa.profit),money(qb.profit)); }
+  row('行程','人数',qa.pax+' 人',qb.pax+' 人');
+  const ra0=a.route||S.inq.route||[], rb0=b.route||S.inq.route||[]; row('行程','天数',ra0.length+' 天',rb0.length+' 天');
+  const yes=x=>x?'含':'不含'; if (!!qa.includes_flight!==!!qb.includes_flight) row('行程','国际机票',yes(qa.includes_flight),yes(qb.includes_flight));
+  if ((qa.includes_visa!==false)!==(qb.includes_visa!==false)) row('行程','签证',yes(qa.includes_visa!==false),yes(qb.includes_visa!==false));
+  if (qa.date!==qb.date || !!qa.draft!==!!qb.draft) row('行程','出发日期',qa.draft?'未定':qa.date,qb.draft?'未定':qb.date);
+  if (ra0.length!==rb0.length) for (let i=0;i<Math.max(ra0.length,rb0.length);i++) row('行程','第 '+(i+1)+' 天',ra0[i]?ra0[i].title:'—',rb0[i]?rb0[i].title:'—');
   const ha=hl(a), hb=hl(b);
   for (const k of [...new Set([...Object.keys(ha),...Object.keys(hb)])]) row('方案',k,ha[k]||'—',hb[k]||'—');
   const ex=v=>(v.quote.optional||[]).map(o=>o.name).join('、')||'—'; row('方案','可选自费',ex(a),ex(b));
@@ -445,20 +464,23 @@ function compareRows(a, b){
   // 其余费用只列有变化的；用车互相替换，放在同一行比
   const key=l=>l.category==='用车'?'用车':l.label, idx=q=>{ const o={}; q.lines.forEach(l=>{ if(l.category!=='酒店'&&l.category!=='游轮') (o[key(l)]=o[key(l)]||[]).push(l); }); return o; };
   const la=idx(qa), lb=idx(qb), raw=ls=>ls?ls.map(l=>[l.label,l.count,l.times,l.subtotal,l.status].join()).join('|'):'', txt=(ls,r)=>ls?ls.map(l=>(l.category==='用车'?l.label+'，':'')+(l.subtotal!=null?money(Math.round(l.subtotal*r)):'')+(l.subtotal!=null?'，':'')+l.status).join('；'):'没有这项';
-  for (const k of [...new Set([...Object.keys(la),...Object.keys(lb)])]) if (raw(la[k])!==raw(lb[k])) rows.push({g:'费用变化（全团）',k,x:txt(la[k],ra),y:txt(lb[k],rb),same:false});
+  // 只是人数变了、单价没变的，合成一行，不逐项标红
+  const base0=ls=>ls?ls.map(l=>[l.label,l.times,l.unit_price,l.status].join()).join('|'):'', byPax=[];
+  for (const k of [...new Set([...Object.keys(la),...Object.keys(lb)])]) if (raw(la[k])!==raw(lb[k])) if (qa.pax!==qb.pax && base0(la[k])===base0(lb[k])) byPax.push(k); else rows.push({g:'费用变化（全团）',k,x:txt(la[k],ra),y:txt(lb[k],rb),same:false});
+  if (byPax.length) rows.push({g:'费用变化（全团）',k:'按人数算的项目',x:`${byPax.length} 项，按 ${qa.pax} 人`,y:`${byPax.length} 项，按 ${qb.pax} 人`,same:false});
   return rows;
 }
 function compareHtml(a, b){
   const all=compareRows(a,b), n=all.filter(r=>!r.same).length, rows=S.onlyDiff?all.filter(r=>!r.same):all, sib=siblings(b);
   const d=(a.quote.per_head&&b.quote.per_head)?b.quote.per_head-a.quote.per_head:null;
   const cd=isSales()&&a.quote.cost!=null&&b.quote.cost!=null?b.quote.cost-a.quote.cost:0;
-  const notes=b.parent_id===a.id?(b.changes||[]).filter(c=>/^(提示|这一版里没有|演示版没)/.test(c)):[];
+  const notes=b.parent_id===a.id?(b.changes||[]).filter(c=>/^(提示|这一版里没有|演示版没|路线不经过)/.test(c)):[];
   // 两个方块共用行高，同一项左右对齐
   let count=1, g=null; const left=[], right=[];
   for (const r of rows) { if (r.g!==g) { g=r.g; left.push(`<h5>${g}</h5>`); right.push(`<h5>${g}</h5>`); count++; }
     const c=(x,y)=>`<div class="${r.same?'':'df'}"><span>${esc(r.k)}</span><p>${markDiff(x,y)}</p></div>`; left.push(c(r.x,r.y)); right.push(c(r.y,r.x)); count++; }
   const isNew=b.no>a.no, box=(cls,v,t,xs)=>`<section class="${cls}" style="grid-row:span ${count}"><header><b>${t}</b>第 ${v.no} 版<span>${esc(v.created||'')}</span></header>${xs.join('')}</section>`;
-  return `<div class="cmp-t"><div><b>${n?`有 <em>${n}</em> 处不同`:'两版完全一样'}</b>${d==null?'':d===0?'，每人价格没变':`，每人${d>0?'贵了':'便宜了'} ${money(Math.abs(d))}，全团 ${d>0?'+':'−'}${money(Math.abs(d)*(b.quote.pax||0))}`}${cd?`<span class="muted">（团队成本 ${cd>0?'+':'−'}${money(Math.abs(cd))}）</span>`:''}
+  return `<div class="cmp-t"><div><b>${n?`有 <em>${n}</em> 处不同`:'两版完全一样'}</b>${d==null?'':d===0?'，每人价格没变'+(a.quote.price!==b.quote.price?`，全团 ${money(a.quote.price)} → ${money(b.quote.price)}`:''):`，每人${d>0?'贵了':'便宜了'} ${money(Math.abs(d))}，${a.quote.pax===b.quote.pax?`全团 ${b.quote.price>=a.quote.price?'+':'−'}${money(Math.abs(b.quote.price-a.quote.price))}`:`全团 ${money(a.quote.price)} → ${money(b.quote.price)}（人数变了）`}`}${cd?`<span class="muted">（团队成本 ${cd>0?'+':'−'}${money(Math.abs(cd))}）</span>`:''}
       ${b.request&&b.parent_id===a.id?`<div class="muted">修改要求：${esc(b.request)}</div>`:''}</div>
       <label><input type="checkbox" ${S.onlyDiff?'checked':''} onchange="S.onlyDiff=this.checked;render()"> 只看不同</label>
       ${sib.length>1?`<select onchange="(S.cmp=S.cmp||{})[${b.id}]=+this.value;render()">${sib.map(x=>`<option value="${x.id}" ${x.id===a.id?'selected':''}>和第 ${x.no} 版比</option>`).join('')}</select>`:''}</div>
@@ -468,6 +490,8 @@ function compareHtml(a, b){
 async function doConfirm(id){ const r=await api(`/api/versions/${id}/confirm`,{},'确认中…'); S.inq=r.inquiry; render(); toast('已确认为正式报价'); }
 async function after(r){ S.inq=r.inquiry; const nv=r.inquiry.versions.find(x=>x.id===r.new_version); if(nv){ S.sel[nv.tier]=nv.id; S.focus=nv.tier; S.dtab='cmp'; } render(); loadList(); }
 async function doRevise(id,text){ const t=text||$('#rev').value.trim(); if(!t) return toast('请先写修改要求'); await after(await api(`/api/versions/${id}/revise`,{request:t},'AI 修改方案 + 重新核价…')); }
+async function doFull(id,rid,on){ const r=YKB.API.soldout(id,rid,on); S.inq=r.inquiry; render(); toast(on?'已标记满房，点上面的「换一家，重新核价」':'已取消满房'); }
+async function doAgree(id){ S.inq=YKB.API.agree(id).inquiry; render(); toast('已记录：客户同意新价格'); }
 async function doReprice(id){ await after(await api(`/api/versions/${id}/reprice`,{},'资源库重新核价…')); }
 async function doAdjust(id){ const p=Number($('#ph').value); if(!p) return; await after(await api(`/api/versions/${id}/adjust`,{per_head:p},'改价…')); }
 async function doFill(id){ const fills=[...document.querySelectorAll('[data-fill]')].filter(e=>e.value).map(e=>({label:e.dataset.fill, price:Number(e.value)}));
@@ -482,7 +506,7 @@ async function doRequest(id, kind){
   const r = await api(`/api/versions/${id}/request`, {kind, note}, '提交给销售…'); S.inq = r.inquiry; render(); loadList();
   toast(kind==='order' ? '已提交下单申请，等销售确认成交' : '已请销售核价'); }
 async function doOrder(id){
-  const c=await api(`/api/versions/${id}/check`,undefined,'检查中…'); $('#chk').innerHTML=chkHtml(c);
+  const c=await api(`/api/versions/${id}/check`,undefined,'检查中…'); $('#chk').innerHTML=chkHtml(c); if(c.hard) return toast(c.hard);
   let body={};
   if(!c.can_order){
     const ap=prompt('不满足下单规则。如果主管同意例外，请填写批准人姓名：'); if(!ap) return;
@@ -504,8 +528,13 @@ async function renderRes(){ $('#title').textContent='资源库（测试数据）
   $('#view').innerHTML=`<div class="card"><h2>资源库 <span class="muted">共 ${rs.length} 条可用价格（已审核、在有效期内）。分类合计来自公司的两份报价单，细到每一项的单价是拆分出来的测试数据；销售补的价也在这里。</span></h2>
   <table><tr><th>目的地</th><th>类别</th><th>城市</th><th>名称</th><th>等级</th><th>单位</th><th class="num">价格</th><th>类型</th><th>有效期</th></tr>
   ${rs.map(r=>`<tr><td>${esc(r.destination)}</td><td>${esc(r.category)}</td><td>${esc(r.city)}</td><td>${esc(r.resourceName)}<div class="muted">${esc(r.note||'')}</div></td><td>${esc(r.serviceLevel||'')}</td><td>${esc(r.unit)}</td>
-   <td class="num">${r.baseMin===r.baseMax?money(r.baseMin):money(r.baseMin)+'–'+r.baseMax}</td><td>${tag(r['价格类型']==='正式价'?'已核价':r['价格类型'])}</td><td class="muted">${esc(r.validFrom||'')} ~ ${esc(r.validTo||'长期')}</td></tr>`).join('')}</table></div>`; }
+   <td class="num">${r.baseMin===r.baseMax?money(r.baseMin):money(r.baseMin)+'–'+r.baseMax}</td><td>${tag(r['价格类型']==='正式价'?'已核价':r['价格类型'])}${YKB.API.fullDates(r.id).map(d=>`<div><span class="tag miss">${esc(d)} 满房</span></div>`).join('')}${YKB.API.fullDates(r.id).length?`<button class="fullb" onclick="YKB.API.unfull(${r.id});renderRes()">取消满房</button>`:''}</td><td class="muted">${esc(r.validFrom||'')} ~ ${esc(r.validTo||'长期')}</td></tr>`).join('')}</table></div>`; }
 
+function renderStat(){ $('#title').textContent='效率统计'; const s=YKB.API.stats(), t=x=>x==null?'—':x<1?'不到 1 分钟':x<60?Math.round(x)+' 分钟':(x/60).toFixed(1)+' 小时';
+  $('#view').innerHTML=`<div class="card"><h2>效率统计 <span class="muted">系统自动记录，共 ${s.total} 条询价</span></h2>
+   <div class="facts" style="margin:12px 0 4px"><div><span>首份可用报价耗时（中位数）</span><b>${t(s.median)}</b></div><div><span>首次通过率</span><b>${s.confirmed?`${Math.round(s.first/s.confirmed*100)}%（${s.first} / ${s.confirmed}）`:'—'}</b></div><div><span>单次生成成本</span><b>¥0（演示版不调用 AI）</b></div></div>
+   <p class="muted">耗时：从提交询价到销售第一次确认为正式报价。首次通过：确认前没改过方案、也没手动改价，补价不算返工。这两条口径是暂定的，等公司确认。</p>
+   <table><tr><th>询价</th><th>出方案</th><th>到正式报价</th><th>改了几次</th><th>版本数</th><th>结果</th></tr>${s.rows.map(r=>`<tr><td><a style="cursor:pointer;color:#245bdb" onclick="openInq(${r.id})">#${r.id}</a> ${esc(r.raw.slice(0,24))}</td><td>${t(r.plan)}</td><td>${t(r.ok)}</td><td>${r.ok==null?'—':r.rework}</td><td>${r.versions}</td><td>${r.deal?tag('已成交'):r.ok!=null?'已出正式报价':'进行中'}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">还没有询价</td></tr>'}</table></div>`; }
 const ACCOUNTS = { dist: { user: 'fx-demo', name: '领航国际旅游集团（演示）', desc: '外部分销商：提交询价、看对客价、转发方案；核价和成交交给销售。', color: '#3370ff' },
                    sales: { user: 'xs-demo', name: '游客邦销售（演示）', desc: '公司内部：看成本和毛利、补价改价、处理待办、确认成交。', color: '#1a7f45' } };
 let loginRole = 'dist';
