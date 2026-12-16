@@ -27,6 +27,7 @@
   function isFull(id, date) { return (st.full || []).some(function (f) { return f.id === id && f.date === date; }); }
   // 同等级里的高低按原来的档次排；补价只改价格，不会让它换档
   function rankOf(r) { var o = r.replaces ? D.resources.filter(function (x) { return x.id === r.replaces; })[0] : null; return o ? o.baseMax : r.baseMax; }
+  function resById(id) { var all = resources(); return all.filter(function (x) { return x.id === id; })[0] || all.filter(function (x) { return x.replaces === id; })[0] || null; }
   function caseOf(dest) { return D.cases[dest] || D.cases['埃及']; }
   function findCase(text) { return Object.keys(D.cases).map(function (k) { return D.cases[k]; }).filter(function (c) { return new RegExp(c.match).test(text); })[0] || null; }
 
@@ -54,6 +55,43 @@
       reviewStatus: 'approved', isActive: true, note: '销售核价回填', validFrom: today(), validTo: null, serviceLevel: null }, r, { baseMax: r.baseMax || r.baseMin }));
     return id;
   }
+  // 改资源库里已有的一条：编号不变（满房标记、方案里的引用都还对得上），并记一笔改价记录
+  function editRes(id, ch, why) {
+    var r = resById(id), o = st.extra.filter(function (x) { return x.id === r.id; })[0], was = { price: priceText(r), from: r.validFrom || '', to: r.validTo || '', on: r.isActive };
+    if (!o) { o = Object.assign(clone(r), { replaces: r.id }); st.extra.push(o); }
+    Object.assign(o, ch); if (o.usageLevel === 'quote_basis') o.buffered = false;
+    var d = []; if (was.price !== priceText(o)) d.push(was.price + ' → ' + priceText(o));
+    if (was.from !== (o.validFrom || '') || was.to !== (o.validTo || '')) d.push('有效期改成 ' + (o.validFrom || '不限') + ' ~ ' + (o.validTo || '长期'));
+    if (was.on !== o.isActive) d.push(o.isActive ? '重新启用' : '停用');
+    if (d.length) logRes(o.id, (why ? why + '：' : '') + d.join('；'));
+    return o.id;
+  }
+  function priceText(r) { return (r.baseMin === r.baseMax ? '¥' + fmt(r.baseMax) : '¥' + fmt(r.baseMin) + '–' + fmt(r.baseMax)) + (r.usageLevel === 'reference' ? '（参考价）' : ''); }
+  function logRes(id, text) { (st.log = st.log || []).push({ id: id, at: now(), text: text }); }
+  // 还没成交的方案里，每档最新一版用到这条资源的
+  function usedBy(id) {
+    var out = []; st.inquiries.slice().reverse().forEach(function (q) { if (q.deal) return; var last = {};
+      st.versions.forEach(function (v) { if (v.inquiry_id === q.id) last[v.tier] = v; });
+      Object.keys(last).forEach(function (t) { var v = last[t]; if (v.quote.lines.some(function (l) { return l.resource && l.resource.id === id; })) out.push({ inquiry_id: q.id, version_id: v.id, label: v.sel.name + ' 第 ' + v.no + ' 版' }); }); });
+    return out; }
+  // 价格按类别算数量，所以单位是固定的
+  var UNITS = { 酒店: '间/晚', 门票: '人', 体验: '人', 用车: '车/天', 导游: '天', 餐饮: '人/餐', 内陆交通: '车', 国际机票: '人', 签证: '人', 地接: '人', 杂项: '人' };
+  // 销售录入 / 修改一条资源。有 id 是修改，没有是新增
+  function saveRes(b) {
+    var s = function (k) { return String(b[k] == null ? '' : b[k]).trim(); }, lo = Number(b.baseMin), hi = s('baseMax') ? Number(b.baseMax) : lo, isDate = function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(x) && !isNaN(new Date(x)); };
+    var cur = b.id ? resById(+b.id) : null, err = function (m) { throw new Error(m); };
+    if (b.id && !cur) err('找不到这条资源，请刷新页面');
+    if (!s('resourceName')) err('请填名称'); if (['quote_basis', 'reference'].indexOf(s('usageLevel')) < 0) err('请选正式价还是参考价');
+    if (!(lo > 0) || lo % 1 || hi % 1) err('价格请填大于 0 的整数'); if (s('usageLevel') === 'quote_basis') hi = lo; if (!(hi >= lo)) err('最高价不能比最低价低'); if (hi > 1e6) err('价格太大了，请检查有没有多打 0');
+    var from = s('validFrom') || null, to = s('validTo') || null; if ((from && !isDate(from)) || (to && !isDate(to))) err('有效期格式不对'); if (from && to && from > to) err('有效期的结束日期早于开始日期');
+    var o = { resourceName: s('resourceName'), usageLevel: s('usageLevel'), baseMin: lo, baseMax: hi, validFrom: from, validTo: to, note: s('note') }, key = cur || b;
+    if (!cur) { o.destination = s('destination'); o.category = s('category'); o.city = s('city') || '全程'; o.serviceLevel = s('serviceLevel') || '标准'; o.unit = UNITS[o.category];
+      if (!D.cases[o.destination]) err('请选目的地'); if (!o.unit) err('请选类别'); if (o.category === '酒店' && LEVELS.indexOf(o.serviceLevel) < 0) err('请选酒店等级'); if (o.category === '酒店' && o.city === '全程') err('请填酒店在哪个城市'); key = o; }
+    else if (o.resourceName !== cur.resourceName && cur.category !== '酒店') { if (cur.source !== 'sales_confirmed') err('这一条系统按名称查找，名称不能改；可以改价格和有效期'); if (usedBy(cur.id).length) err('有方案正在用这一条，名称不能改；可以改价格和有效期'); }
+    if (resources().some(function (r) { return (!cur || r.id !== cur.id) && r.isActive && r.destination === key.destination && r.category === key.category && r.city === key.city && (r.serviceLevel || '标准') === (key.serviceLevel || '标准') && clean(r.resourceName) === clean(o.resourceName) && !(r.validTo && from && r.validTo < from) && !(to && r.validFrom && to < r.validFrom); }))
+      err('已经有一条同名的资源，有效期也重叠：请直接改那一条，或把两条的有效期错开');
+    var id; if (cur) id = editRes(cur.id, o, s('reason')); else { id = addPrice(o); logRes(id, '销售录入：' + priceText(o)); }
+    save(); return { id: id, affected: cur ? usedBy(id) : [] }; }
   // all：连满房的一起算，用来定「位置好」原本是哪一档；那家满房了就往上找，不往下降
   function pick(c, p, all) {
     if (p === 'mid' && all && all.length > c.length) { var by = function (a, b) { return rankOf(a) - rankOf(b); }, m = all.slice().sort(by)[Math.floor((all.length - 1) / 2)], up = c.slice().sort(by); return up.filter(function (x) { return rankOf(x) >= rankOf(m); })[0] || up[up.length - 1]; }
@@ -66,8 +104,8 @@
     var all = it.category === '酒店' ? search(dest, it.category, it.city, it.level, it.keyword, date, 'withFull') : null;
     var hit, unit, status, how, pre = ref.filter(function (x) { return x.buffered; });
     if (pre.length) { // 同一档里既有正式价又有预算价：先按档次选，选中哪条就用哪条的状态
-      hit = pick(basis.concat(pre), it.pick || 'mid', all);
-      if (hit.usageLevel === 'quote_basis') { basis = [hit]; } else {
+      hit = pick(c, it.pick || 'mid', all);
+      if (hit.usageLevel === 'quote_basis') { basis = [hit]; } else if (!hit.buffered) { basis = []; ref = [hit]; } else {
         return Object.assign(out, { status: '参考价', unit_price: hit.baseMax, subtotal: hit.baseMax * qty, how: '预算价 ¥' + fmt(hit.baseMax) + '，已含缓冲，待供应商确认',
           resource: { id: hit.id, name: hit.resourceName, city: hit.city, unit: hit.unit, usage: hit['价格类型'], note: hit.note, baseMin: hit.baseMin, baseMax: hit.baseMax } }); } }
     if (basis.length) { hit = pick(basis, it.pick || 'mid', basis.length > 1 ? all : null); unit = hit.baseMax; status = '已核价'; how = '资源库正式价'; }
@@ -90,8 +128,9 @@
       counts: { '已核价': lines.length - missing.length - refs.length, '参考价': refs.length, '待核价': missing.length },
       settings_used: { profit: s.profit, min_profit: s.min_profit, reference_buffer_pct: s.reference_buffer_pct, quote_valid_days: s.quote_valid_days },
       valid_until: addDays(s.quote_valid_days) };
-    if (missing.length) { var fp = profitOf(known, pax, s.profit); if (s.min_profit.enabled !== false) fp = Math.max(fp, profitOf(known, pax, s.min_profit));
-      res.from_per_head = Math.ceil((known + fp) / pax / s.round_per_head_to) * s.round_per_head_to; res.missing = missing.map(function (l) { return l.label; }); }
+    if (missing.length) res.missing = missing.map(function (l) { return l.label; });
+    if (missing.length && known) { var fp = profitOf(known, pax, s.profit); if (s.min_profit.enabled !== false) fp = Math.max(fp, profitOf(known, pax, s.min_profit));
+      res.from_per_head = Math.ceil((known + fp) / pax / s.round_per_head_to) * s.round_per_head_to; }
     if (missing.length) return Object.assign(res, { status: '待核价', cost_known: known, cost: null, price: null, per_head: null, message: '还有 ' + missing.length + ' 项待核价，不出正式总价；已核部分成本 ¥' + fmt(known) });
     var profit = profitOf(known, pax, s.profit);
     if (s.min_profit.enabled !== false) profit = Math.max(profit, profitOf(known, pax, s.min_profit));
@@ -311,7 +350,7 @@
     var d = /初|上旬/.test(m[2] || '') ? '05' : /下旬|底|末/.test(m[2] || '') ? '25' : '15';
     return { text: mo + '月' + (m[2] || ''), date: normDate(today().slice(0, 4) + '-' + ('0' + mo).slice(-2) + '-' + d) }; }
   function readCity(t) { var m = t.match(/([一-龥]{2,})\s*出发/); if (!m) return null; var w = m[1], big = ['哈尔滨', '石家庄', '呼和浩特', '乌鲁木齐', '连云港', '张家口', '秦皇岛'].filter(function (c) { return w.slice(-c.length) === c; })[0];
-    w = big || w.slice(-2); return /旬|月|时候|准备|打算|什么|几号|一起|统一|下午|早上|我们/.test(w) ? null : w; }
+    w = big || w.slice(-2); return /旬|月|[号日]$|时候|准备|打算|什么|一起|统一|下午|早上|我们/.test(w) ? null : w; }
   function readText(t, n, isReply) { // 从一段话里读需求，没说到的不填
     var o = {}, m, ls = t.split(/[。，,；;\n]/), x;
     var bl = (t.match(/预算[^。；;\n]*/g) || []).pop() || '', bf = bl.match(/(不含|不包含|不包括|含|包含|包括)[^，,]{0,4}机票|机票[^，,]{0,4}(不含|不包|含|包)/);
@@ -501,9 +540,10 @@
       fills.forEach(function (f) {
         var l = lines[f.label], price = Math.round(+f.price); if (!l || !(price > 0)) return;
         var r = l.resource || {}, unit = r.unit || { 酒店: '间/晚', 游轮: '人/晚', 用车: '车/天', 导游: '天', 餐饮: '人/餐' }[l.category] || '人';
-        var src = r.id ? resources().filter(function (x) { return x.id === r.id; })[0] : null, root = src ? (src.replaces || (src.source === 'sales_confirmed' ? null : src.id)) : null;
-        if (root) st.extra = st.extra.filter(function (x) { return x.replaces !== root; });
-        addPrice({ destination: v.quote.destination, replaces: root, category: l.category || '其他', city: r.city || l.city || '全程', resourceName: r.name || (l.category === '酒店' ? (l.city || '') + (l.level || '') + '酒店' : l.label) + '（销售核价）', serviceLevel: l.level || (src && src.serviceLevel) || null, unit: unit, baseMin: price });
+        if (r.id && resById(r.id)) { // 已经在资源库里的：直接改那一条，有效期照旧，以后价格变了还能再改
+          var s0 = resById(r.id), dt = v.quote.date;
+          editRes(r.id, { usageLevel: 'quote_basis', baseMin: price, baseMax: price, isActive: true, note: '销售核价回填', validFrom: s0.validFrom && s0.validFrom > dt ? dt : s0.validFrom, validTo: s0.validTo && s0.validTo < dt ? dt : s0.validTo }, '补价');
+        } else addPrice({ destination: v.quote.destination, category: l.category || '其他', city: r.city || l.city || '全程', resourceName: r.name || (l.category === '酒店' ? (l.city || '') + (l.level || '') + '酒店' : l.label) + '（销售核价）', serviceLevel: l.level || null, unit: unit, baseMin: price });
         done.push(l.label + '：销售核价 ¥' + fmt(price) + '/' + unit + '，已存进资源库');
       });
       if (!done.length) throw new Error('没有填到可用的价格，请填大于 0 的数字');
@@ -576,7 +616,10 @@
     },
     settings: function () { return clone(st.settings); },
     saveSettings: function (c) { Object.keys(c).forEach(function (k) { st.settings[k] = (c[k] && typeof c[k] === 'object' && st.settings[k]) ? Object.assign(st.settings[k], c[k]) : c[k]; }); save(); return clone(st.settings); },
-    resources: function () { return Object.keys(D.cases).reduce(function (a, k) { return a.concat(search(k)); }, []); },
+    resources: function () { return Object.keys(D.cases).reduce(function (a, k) { return a.concat(search(k, null, null, null, null, null, false)); }, []).map(function (r) {
+      return Object.assign(r, { fullDates: API.fullDates(r.id), log: (st.log || []).filter(function (x) { return x.id === r.id; }).reverse() }); }); },
+    saveRes: saveRes,
+    activeRes: function (id, on) { if (!resById(id)) throw new Error('找不到这条资源，请刷新页面'); editRes(id, { isActive: !!on }); save(); return { id: id, affected: usedBy(id) }; },
     reset: function () { st = fresh(); save(); },
     version: function (vid) { var v = ver(vid); if (!v) return null; var q = clone(inq(v.inquiry_id)), c = ctx(v); q.route = c.route;
       Object.assign(q.needs, v.np || {}, { days: c.n.days, nights: c.n.nights, visa_included: c.n.visa_included, departure_city: q.needs.departure_city || '北京' }); if (v.quote.draft) q.needs.date = null; else q.needs.date = v.quote.date; return { v: clone(v), inq: q }; },

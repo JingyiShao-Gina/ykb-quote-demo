@@ -44,7 +44,7 @@ td.num{text-align:right;white-space:nowrap}
 .banner{padding:8px 12px;border-radius:8px;font-size:13px;margin:6px 0}.banner.miss{background:#fde7e7;color:#a32020}.banner.ref{background:#fff3dc;color:#8a5200}.banner.ok{background:#e3f5ea;color:#16683a}.banner.info{background:#eef3ff;color:#1d4fc2}
 .vers{display:flex;gap:6px;flex-wrap:wrap}.vers button{border:1px solid #d0d3d6;background:#fff;border-radius:14px;padding:2px 10px;font:inherit;font-size:12px;cursor:pointer}.vers button.on{background:#1f2329;color:#fff;border-color:#1f2329}
 #busy{position:fixed;inset:0;background:rgba(255,255,255,.7);display:none;place-items:center;z-index:50}#busy div{background:#1f2329;color:#fff;padding:14px 22px;border-radius:10px}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1f2329;color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:60;max-width:80vw}
+#toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);cursor:pointer;background:#1f2329;color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:60;max-width:80vw}
 .empty{text-align:center;color:#8f959e;padding:60px 0}
 .sales{display:none}body:not(.is-sales) .nav .in{display:none!important}.fullb{border:0;background:none;color:#245bdb;cursor:pointer;font:inherit;font-size:12px;padding:0;text-decoration:underline}body.is-sales .sales{display:revert}body.is-sales .dist{display:none}
 .chk li{list-style:none;margin:3px 0}.chk{padding-left:0}
@@ -93,6 +93,9 @@ td.num{text-align:right;white-space:nowrap}
 .cmp2 h5{margin:0;padding:12px 14px 4px;font-size:12px;font-weight:600;color:#646a73}.cmp2 section>div{display:grid;grid-template-columns:104px 1fr;gap:10px;padding:6px 14px;font-size:13px}.cmp2 section>div:last-child{padding-bottom:12px}
 .cmp2 section>div>span{color:#646a73}.cmp2 p{margin:0;overflow-wrap:anywhere}.cmp2 .df{background:#fff1f0}
 .demo-note{margin:8px;padding:10px;border-radius:8px;background:#fff8e6;color:#7a5200;font-size:12px;line-height:1.6}.demo-note a{display:block;margin-top:4px;color:#245bdb;cursor:pointer;text-decoration:underline}
+.rf{display:grid;grid-template-columns:150px 150px 1fr auto;gap:8px;margin:10px 0}.rt td{white-space:normal}.rt .off td{opacity:.5}.rt .off td:last-child{opacity:1}.rt td:last-child{white-space:nowrap}
+.re{border:2px solid #1f2329}.re .wide{grid-column:span 2}.re input:disabled,.re select:disabled{background:#f2f3f5;color:#646a73}
+@media(max-width:900px){.rf{grid-template-columns:1fr 1fr}}
 .deal{background:#e3f5ea;border:1px solid #bfe6cd}
 </style></head><body>
 <div id="login"><div class="lg">
@@ -119,8 +122,8 @@ td.num{text-align:right;white-space:nowrap}
   <div class="body" id="view"></div>
 </main>
 </div>
-<div id="busy"><div id="busyText">处理中…</div></div><div id="toast"></div>
-<script src="data.js?v=20261216b"></script><script src="engine.js?v=20261216b"></script>
+<div id="busy"><div id="busyText">处理中…</div></div><div id="toast" onclick="this.style.display='none'"></div>
+<script src="data.js?v=20261216e"></script><script src="engine.js?v=20261216e"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -147,6 +150,9 @@ function route(p, b) {
       check: () => A.check(id), confirm: () => A.confirm(id), order: () => A.order(id, b.approver, b.reason), request: () => A.request(id, b.kind, b.note) })[m[2]](); }
   if (p === '/api/settings') return b === undefined ? A.settings() : A.saveSettings(b);
   if (p === '/api/resources') return A.resources();
+  if (p === '/api/resources/save') return A.saveRes(b);
+  if (p === '/api/resources/active') return A.activeRes(b.id, b.on);
+  if (p === '/api/resources/unfull') { A.unfull(b.id); return { ok: true }; }
   throw new Error('未知操作 ' + p);
 }
 function resetDemo(){ if(!confirm('清空这个浏览器里的演示数据（询价、版本、补的价、设置），从头再来？')) return; YKB.API.reset(); S.inq=null; go('new'); toast('已清空'); }
@@ -160,8 +166,9 @@ async function loadList(){
   $('#list').innerHTML = (S.role==='sales' ? `<div class="sect" style="padding:6px 10px 4px">待我处理（${todo.length}）</div>${todo.map(item).join('') || '<div class="muted" style="padding:4px 10px 8px">没有待处理的</div>'}<div class="sect" style="padding:10px 10px 4px">全部询价</div>` : '')
     + (xs.map(item).join('') || '<div class="muted" style="padding:8px 10px">还没有询价</div>');
 }
-function go(p){ if(p!=='new' && S.role!=='sales') p='new'; S.page=p; S.inq=null; ['navNew','navSet','navRes','navStat'].forEach(id=>$('#'+id).classList.remove('on')); ({new:'navNew',settings:'navSet',res:'navRes',stat:'navStat'})[p] && $('#'+({new:'navNew',settings:'navSet',res:'navRes',stat:'navStat'})[p]).classList.add('on'); render(); loadList(); }
-async function openInq(id){ S.step=null; S.dir=''; S.wxn=0; S.dtab=null; S.inq = await api('/api/inquiries/'+id); S.page='inq'; ['navNew','navSet','navRes','navStat'].forEach(i=>$('#'+i).classList.remove('on')); render(); loadList(); }
+let NAV=0;
+function go(p){ NAV++; if(p!=='new' && S.role!=='sales') p='new'; S.page=p; S.inq=null; ['navNew','navSet','navRes','navStat'].forEach(id=>$('#'+id).classList.remove('on')); ({new:'navNew',settings:'navSet',res:'navRes',stat:'navStat'})[p] && $('#'+({new:'navNew',settings:'navSet',res:'navRes',stat:'navStat'})[p]).classList.add('on'); render(); loadList(); }
+async function openInq(id){ const k=++NAV; $('#view').innerHTML='<div class="card muted">正在打开…</div>'; const q = await api('/api/inquiries/'+id); if(k!==NAV) return; S.step=null; S.dir=''; S.wxn=0; S.dtab=null; S.inq=q; S.page='inq'; ['navNew','navSet','navRes','navStat'].forEach(i=>$('#'+i).classList.remove('on')); render(); loadList(); }
 function setInq(q){ S.inq=q; render(); loadList(); }
 
 function render(){
@@ -514,7 +521,7 @@ async function doOrder(id){
   const r=await api(`/api/versions/${id}/order`,body,'下单…'); if(!r.ok) return toast(r.msg); S.inq=r.inquiry; render(); loadList(); toast('已成交，已保存报价快照');
 }
 
-async function renderSettings(){ $('#title').textContent='核价设置'; const s=await api('/api/settings');
+async function renderSettings(){ const k=NAV; $('#title').textContent='核价设置'; $('#view').innerHTML='<div class="card muted">正在加载…</div>'; const s=await api('/api/settings'); if(k!==NAV||S.page!=='settings') return;
   const opt=(v,cur)=>['ratio','per_head'].map(m=>`<option value="${m}" ${cur===m?'selected':''}>${m==='ratio'?'按成本比例':'按每人金额'}</option>`).join('');
   $('#view').innerHTML=`<div class="card"><h2>核价设置</h2><p class="muted">负责人定的规则：最低利润做成开关加参数，由公司自己填。改了马上对新核价生效。</p>
   <div class="fields" style="grid-template-columns:repeat(3,1fr)">
@@ -524,11 +531,87 @@ async function renderSettings(){ $('#title').textContent='核价设置'; const s
    <div><label>参考价缓冲（%）</label><input id="rb" type="number" value="${s.reference_buffer_pct}"></div><div><label>报价有效期（天）</label><input id="vd" type="number" value="${s.quote_valid_days}"></div></div>
   <div class="row" style="margin-top:12px"><button class="btn pri" onclick="saveSettings()">保存</button></div></div>`; }
 async function saveSettings(){ await api('/api/settings',{profit_by_dest:Object.fromEntries([...document.querySelectorAll('[data-pm]')].map(e=>[e.dataset.pm,{mode:e.value,value:Number(document.querySelector(`[data-pv="${e.dataset.pm}"]`).value)}])),min_profit:{enabled:$('#me').value==='1',mode:$('#mm').value,value:Number($('#mv').value)},reference_buffer_pct:Number($('#rb').value),quote_valid_days:Number($('#vd').value)},'保存…'); toast('已保存'); }
-async function renderRes(){ $('#title').textContent='资源库（测试数据）'; const rs=await api('/api/resources');
-  $('#view').innerHTML=`<div class="card"><h2>资源库 <span class="muted">共 ${rs.length} 条可用价格（已审核、在有效期内）。分类合计来自公司的两份报价单，细到每一项的单价是拆分出来的测试数据；销售补的价也在这里。</span></h2>
-  <table><tr><th>目的地</th><th>类别</th><th>城市</th><th>名称</th><th>等级</th><th>单位</th><th class="num">价格</th><th>类型</th><th>有效期</th></tr>
-  ${rs.map(r=>`<tr><td>${esc(r.destination)}</td><td>${esc(r.category)}</td><td>${esc(r.city)}</td><td>${esc(r.resourceName)}<div class="muted">${esc(r.note||'')}</div></td><td>${esc(r.serviceLevel||'')}</td><td>${esc(r.unit)}</td>
-   <td class="num">${r.baseMin===r.baseMax?money(r.baseMin):money(r.baseMin)+'–'+r.baseMax}</td><td>${tag(r['价格类型']==='正式价'?'已核价':r['价格类型'])}${YKB.API.fullDates(r.id).map(d=>`<div><span class="tag miss">${esc(d)} 满房</span></div>`).join('')}${YKB.API.fullDates(r.id).length?`<button class="fullb" onclick="YKB.API.unfull(${r.id});renderRes()">取消满房</button>`:''}</td><td class="muted">${esc(r.validFrom||'')} ~ ${esc(r.validTo||'长期')}</td></tr>`).join('')}</table></div>`; }
+// ---------- 资源库：查、录入、改价 ----------
+const RES = { rows:[], d:'', c:'', q:'', edit:null, msg:'' };
+const RC = { 酒店:['间/晚','酒店会按城市、等级自动参与选房；同等级里有正式价时，先用正式价。'], 体验:['人','选「可加进方案」后，在方案里写“加 + 名称”就能加上。'], 门票:['人','选「可加进方案」后，在方案里写“加 + 名称”就能加上。'], 国际机票:['人','名称里要有出发城市，例如“上海—开罗 往返国际机票”，从那里出发时会自动用上。'],
+  用车:['车/天'], 导游:['天'], 餐饮:['人/餐'], 内陆交通:['车'], 签证:['人'], 地接:['人'], 杂项:['人'] };
+const RCNOTE = '这一类方案按固定名称查价。新录入的会存进资源库供查询，但不会自动进方案；要改方案里的价格，请直接改已有的那一条。';
+const dayNow = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+async function renderRes(){ const k=NAV; $('#title').textContent='资源库（测试数据）'; if(!RES.rows.length) $('#view').innerHTML='<div class="card muted">正在加载资源库…</div>'; const rows=await api('/api/resources'); if(k!==NAV||S.page!=='res') return; RES.rows=rows;
+  const ds=[...new Set(RES.rows.map(r=>r.destination))], o=(xs,cur,all)=>`<option value="">${all}</option>`+xs.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('');
+  $('#view').innerHTML=`<div id="resEdit"></div><div class="card"><h2>资源库 <span class="muted">价格会随时间变，销售可以随时录入和修改。改了以后新核价马上用新价；已经报出去的方案不会自动变，下单前会自动复查。</span></h2>
+   <div id="resMsg">${RES.msg}</div>
+   <div class="rf"><select onchange="RES.d=this.value;resRows()">${o(ds,RES.d,'全部目的地')}</select><select onchange="RES.c=this.value;resRows()">${o(Object.keys(RC),RES.c,'全部类别')}</select><input placeholder="搜名称或城市" value="${esc(RES.q)}" oninput="RES.q=this.value.trim();resRows()"><button class="btn pri" onclick="resOpen(null)">＋ 录入新资源</button></div>
+   <div style="overflow-x:auto"><table class="rt"><thead><tr><th>目的地</th><th>类别</th><th>城市</th><th>名称</th><th>等级</th><th class="num">价格</th><th>类型</th><th>有效期</th><th></th></tr></thead><tbody id="resBody"></tbody></table></div></div>`; RES.msg=''; resRows(); }
+function resRows(){
+  const t=dayNow(), xs=RES.rows.filter(r=>(!RES.d||r.destination===RES.d)&&(!RES.c||r.category===RES.c)&&(!RES.q||(r.resourceName+r.city).includes(RES.q)));
+  $('#resBody').innerHTML=xs.map(r=>{ const old=r.validTo&&r.validTo<t, l=r.log||[]; return `<tr class="${r.isActive?'':'off'}"><td>${esc(r.destination)}</td><td>${esc(r.category)}</td><td>${esc(r.city)}</td><td>${esc(r.resourceName)}<div class="muted">${esc(r.note||'')}</div></td><td>${esc(r.serviceLevel||'')}</td>
+   <td class="num"><b>${r.baseMin===r.baseMax?money(r.baseMin):money(r.baseMin)+'–'+Number(r.baseMax).toLocaleString('zh-CN')}</b><div class="muted">/${esc(r.unit)}</div></td>
+   <td>${r.isActive?tag(r['价格类型']==='正式价'?'已核价':r['价格类型']):'<span class="tag">已停用</span>'}${(r.fullDates||[]).map(d=>`<div><span class="tag miss">${esc(d)} 满房</span></div>`).join('')}${(r.fullDates||[]).length?`<button class="fullb" onclick="unfull(${r.id})">取消满房</button>`:''}</td>
+   <td class="muted">${esc(r.validFrom||'')} ~ ${esc(r.validTo||'长期')}${old?'<div><span class="tag miss">已过期</span></div>':''}${l.length?`<div title="${esc(l.map(x=>x.at+' '+x.text).join('\n'))}">${esc(l[0].at.slice(5,10))} 改过</div>`:''}</td>
+   <td><button class="btn sm" onclick="resOpen(${r.id})">修改</button>${r.isActive&&r.usageLevel==='reference'?`<div style="margin-top:4px"><button class="btn sm pri" onclick="resOpen(${r.id},false,true)">核成正式价</button></div>`:''}</td></tr>`; }).join('')||'<tr><td colspan="9" class="muted">没有符合条件的资源</td></tr>'; }
+async function unfull(id){ await api('/api/resources/unfull',{id}); renderRes(); }
+function resOpen(id, copy, verify){
+  const r=id?RES.rows.find(x=>x.id===id):null, ed=r&&!copy; RES.edit=ed?id:null; RES.pend=null;
+  const x=r||{destination:RES.d||RES.rows[0]?.destination, category:RES.c||'酒店', city:'', resourceName:'', serviceLevel:'', usageLevel:'quote_basis', validFrom:dayNow(), validTo:'', note:''};
+  const nameFixed=ed&&r.category!=='酒店'&&r.source!=='sales_confirmed', dis=ed?'disabled':'', ds=[...new Set(RES.rows.map(y=>y.destination))], l=ed?(r.log||[]):[];
+  $('#resEdit').innerHTML=`<div class="card re"><h2>${verify?'核成正式价：':ed?'修改：':''}${ed?esc(r.resourceName):copy?'录入另一个时段的价格':'录入新资源'}</h2>
+   ${verify?`<div class="banner info">现在是参考价 ${money(r.baseMin)}${r.baseMax!==r.baseMin?'–'+Number(r.baseMax).toLocaleString('zh-CN'):''}。填上供应商确认的价格，保存后变成正式价，以后核价直接用这个价。</div>`:''}
+   ${ed&&r.usageLevel==='quote_basis'?`<div class="banner ref">这是已核价（正式价）。改价格或改成参考价，保存前会再让你核对一遍、填原因。</div>`:''}
+   <div class="fields">
+    <div><label>目的地</label><select id="rDest" ${dis} onchange="resCat()">${ds.map(d=>`<option ${d===x.destination?'selected':''}>${esc(d)}</option>`).join('')}</select></div>
+    <div><label>类别</label><select id="rCat" ${dis} onchange="resCat()">${Object.keys(RC).map(c=>`<option ${c===x.category?'selected':''}>${c}</option>`).join('')}</select></div>
+    <div><label>城市</label><input id="rCity" list="rCities" value="${esc(x.city)}" ${dis} placeholder="不分城市就留空"><datalist id="rCities"></datalist></div>
+    <div><label>等级</label><select id="rLv" ${dis}></select></div>
+    <div class="wide"><label>名称${nameFixed?'（系统按名称查价，不能改）':''}</label><input id="rName" value="${esc(x.resourceName)}" ${nameFixed?'disabled':''}></div>
+    <div><label>价格类型</label><select id="rUse" onchange="resUse()"><option value="quote_basis">正式价（供应商确认过）</option><option value="reference" ${x.usageLevel==='reference'?'selected':''}>参考价（还没确认）</option></select></div>
+    <div><label id="rL1">价格</label><input id="rMin" type="number" min="1" step="1" value="${x.baseMin??''}"></div>
+    <div id="rMaxBox"><label>最高价（是区间才填）</label><input id="rMax" type="number" min="1" step="1" value="${x.baseMax!==x.baseMin?x.baseMax??'':''}"></div>
+    <div><label>有效期从（出发日期）</label><input id="rFrom" type="date" value="${copy?'':x.validFrom||''}"></div>
+    <div><label>到（不填就是长期）</label><input id="rTo" type="date" value="${copy?'':x.validTo||''}"></div>
+    <div class="wide"><label>备注（供应商、联系人、什么时候问的）</label><input id="rNote" value="${esc(x.note||'')}"></div>
+   </div><p class="muted" id="rHint"></p>
+   ${l.length?`<p class="muted"><b>改价记录</b><br>${l.map(y=>esc(y.at+'　'+y.text)).join('<br>')}</p>`:''}
+   <div class="row"><button class="btn pri" onclick="resSave()">保存</button><button class="btn" onclick="RES.edit=null;$('#resEdit').innerHTML=''">取消</button>
+   ${ed?`<button class="btn" onclick="resOpen(${id},true)">另加一个时段的价格</button><button class="btn" onclick="resActive(${id},${!r.isActive})">${r.isActive?'停用这一条':'重新启用'}</button>`:''}</div></div>`;
+  RES.buffered=!!(ed&&r.buffered); resCat(x.serviceLevel);
+  if(verify){ $('#rUse').value='quote_basis'; $('#rMin').value=r.baseMax; $('#rNote').value=''; $('#rNote').placeholder='哪家供应商、谁确认的、什么时候'; resUse(); }
+  document.querySelector('main').scrollTo(0,0); $(ed?'#rMin':'#rName').focus(); }
+function resCat(lv){
+  const c=$('#rCat').value, d=$('#rDest').value, ls=c==='酒店'?[['三星','三星'],['四星','四星'],['五星','五星']]:c==='门票'||c==='体验'?[['升级','可加进方案'],['自费','自费项目'],['核心','核心景点']]:[['标准','标准']];
+  if(typeof lv!=='string') lv=$('#rLv').value; if(lv && !ls.some(x=>x[0]===lv) && RES.edit) ls.push([lv,lv]); if(!ls.some(x=>x[0]===lv)) lv=c==='酒店'?'四星':ls[0][0];
+  $('#rLv').innerHTML=ls.map(([v,t])=>`<option value="${v}" ${v===lv?'selected':''}>${t}</option>`).join('');
+  $('#rCities').innerHTML=[...new Set(RES.rows.filter(r=>r.destination===d&&r.city!=='全程').map(r=>r.city))].map(x=>`<option>${esc(x)}</option>`).join('');
+  $('#rL1').textContent=`价格（元/${RES.edit?RES.rows.find(r=>r.id===RES.edit).unit:RC[c][0]}）`; resUse(); }
+function resUse(){ const ref=$('#rUse').value==='reference'; $('#rMaxBox').style.display=ref?'':'none';
+  $('#rHint').textContent=(RES.edit?'':RC[$('#rCat').value][1]||RCNOTE)+(ref?(RES.buffered?' 这条参考价已含缓冲，核价时不再加。':' 参考价核价时会按「核价设置」再加缓冲，整份报价标「参考价」。'):''); }
+async function resSave(){
+  const v=id=>$(id).value.trim(), ref=v('#rUse')==='reference', b={id:RES.edit, destination:v('#rDest'), category:v('#rCat'), city:v('#rCity'), serviceLevel:v('#rLv'), resourceName:v('#rName'), usageLevel:v('#rUse'), baseMin:v('#rMin'), baseMax:ref?v('#rMax'):'', validFrom:v('#rFrom'), validTo:v('#rTo'), note:v('#rNote')};
+  const was=RES.edit&&RES.rows.find(r=>r.id===RES.edit), top=Number(b.baseMax||b.baseMin);
+  if(was && was.usageLevel==='quote_basis' && (Number(b.baseMin)!==was.baseMin || b.usageLevel!=='quote_basis')) return resReview(b, was);
+  if(was && top>0 && (top>was.baseMax*2||top<was.baseMax/2) && !confirm(`价格从 ¥${was.baseMax} 改成 ¥${top}，差得比较多，确定没有填错吗？`)) return;
+  const verify=was&&was.usageLevel==='reference'&&b.usageLevel==='quote_basis'; if(verify) b.reason='核成正式价'+(b.note?'（'+b.note+'）':'');
+  resDone(await api('/api/resources/save',b,'保存…'), was?(verify?'已核成正式价：':'已修改：')+b.resourceName:'已录入：'+b.resourceName); }
+// 改已核价：先把改动摆出来核对，填原因、再输一遍新价格，才真的保存
+function resReview(b, was){ RES.pend=b; const nv=Number(b.baseMin), d=nv-was.baseMin, pct=Math.round(d/was.baseMin*100), toRef=b.usageLevel!=='quote_basis';
+  const big=Math.abs(pct)>=30;
+  $('#resEdit').innerHTML=`<div class="card re"><h2>核对一下再改：${esc(was.resourceName)}</h2>
+   <div class="facts" style="margin:8px 0"><div><span>原来</span><b>${money(was.baseMin)}</b><span class="muted">正式价 /${esc(was.unit)}</span></div>
+     <div><span>改成</span><b>${money(nv)}${toRef&&b.baseMax&&Number(b.baseMax)!==nv?'–'+Number(b.baseMax).toLocaleString('zh-CN'):''}</b><span class="muted">${toRef?'参考价（改回未确认）':'正式价'} /${esc(was.unit)}</span></div>
+     <div><span>变化</span><b style="color:${d>0?'#c0392b':'#1a7f45'}">${d>0?'+':''}${money(d).replace('¥-','-¥')}（${d>0?'+':''}${pct}%）</b></div></div>
+   ${big?`<div class="banner miss">价格变化超过 30%，请确认没有多打或少打一位数。</div>`:''}
+   <div class="banner ref">保存后，新核价马上用新价；已经报出去、还没成交的方案价格不会自动变，下单前会自动复查。</div>
+   <div class="fields"><div class="wide"><label>改价原因（必填，会记进改价记录）</label><input id="rWhy" placeholder="例：供应商 12 月调价 / 之前录错了"></div>
+     <div><label>再输一遍新价格</label><input id="rAgain" type="number" placeholder="${nv}"></div></div>
+   <div class="row" style="margin-top:10px"><button class="btn pri" onclick="resCommit()">确认改价</button><button class="btn" onclick="resOpen(${was.id})">返回修改</button><button class="btn" onclick="RES.pend=null;RES.edit=null;$('#resEdit').innerHTML=''">取消</button></div></div>`;
+  document.querySelector('main').scrollTo(0,0); $('#rWhy').focus(); }
+async function resCommit(){ const b=RES.pend; if(!b) return; const why=$('#rWhy').value.trim();
+  if(!why) return toast('请填改价原因');
+  if(Number($('#rAgain').value)!==Number(b.baseMin)) return toast('两次输入的价格不一样，请再核对一下');
+  RES.pend=null; resDone(await api('/api/resources/save',{...b, reason:why},'保存…'), '已改价：'+b.resourceName); }
+async function resActive(id,on){ if(!on && !confirm('停用后，新核价就不会再用这一条。确定停用吗？')) return; resDone(await api('/api/resources/active',{id,on},'保存…'), on?'已重新启用':'已停用'); }
+function resDone(r, text){ const a=r.affected||[];
+  RES.msg=`<div class="banner ok">${esc(text)}</div>`+(a.length?`<div class="banner ref">还没成交的方案里有 ${a.length} 个用到这一条，价格不会自动变，需要的话打开点「重新核价」：${a.slice(0,8).map(x=>`<a style="cursor:pointer;color:#245bdb;margin-right:10px" onclick="openInq(${x.inquiry_id})">#${x.inquiry_id} ${esc(x.label)}</a>`).join('')}${a.length>8?'等':''}</div>`:''); renderRes(); }
 
 function renderStat(){ $('#title').textContent='效率统计'; const s=YKB.API.stats(), t=x=>x==null?'—':x<1?'不到 1 分钟':x<60?Math.round(x)+' 分钟':(x/60).toFixed(1)+' 小时';
   $('#view').innerHTML=`<div class="card"><h2>效率统计 <span class="muted">系统自动记录，共 ${s.total} 条询价</span></h2>
@@ -542,7 +625,7 @@ function pickLogin(r){ loginRole=r; $('#lgDist').classList.toggle('on', r==='dis
   $('#lgUser').value=ACCOUNTS[r].user; $('#lgDesc').textContent=ACCOUNTS[r].desc; }
 function doLogin(){ const a=ACCOUNTS[loginRole]; if(!$('#lgUser').value.trim()) return toast('请填写账号');
   localStorage.ykbUser=JSON.stringify({role:loginRole, user:$('#lgUser').value.trim(), name:a.name}); $('#lgPw').value='demo1234'; startSession(); }
-function logout(){ localStorage.removeItem('ykbUser'); S.inq=null; showLogin(); }
+function logout(){ localStorage.removeItem('ykbUser'); S.inq=null; S.page='new'; S.step=null; showLogin(); }
 function showLogin(){ pickLogin('dist'); $('#login').classList.add('show'); }
 function startSession(){
   let u=null; try{ u=JSON.parse(localStorage.ykbUser||'null'); }catch(e){}
