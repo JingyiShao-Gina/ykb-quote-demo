@@ -69,6 +69,7 @@ td.num{text-align:right;white-space:nowrap}
 .lg label{display:block;font-size:12px;color:#646a73;margin:10px 0 4px}.lg .btn.pri{width:100%;justify-content:center;padding:10px;margin-top:16px;font-size:14px}
 .lg .tip{background:#fff8e6;color:#7a5200;border-radius:8px;padding:8px 10px;font-size:12px;margin-top:14px;line-height:1.6}
 .me{display:flex;align-items:center;gap:8px;font-size:13px}.me .av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}.duo .card{margin-bottom:12px}@media(max-width:1000px){.duo{grid-template-columns:1fr}}
 .demo-note{margin:8px;padding:10px;border-radius:8px;background:#fff8e6;color:#7a5200;font-size:12px;line-height:1.6}.demo-note a{display:block;margin-top:4px;color:#245bdb;cursor:pointer;text-decoration:underline}
 .deal{background:#e3f5ea;border:1px solid #bfe6cd}
 </style></head><body>
@@ -157,11 +158,11 @@ async function submitNew(){ const raw=$('#raw').value.trim(); if(!raw) return to
 function latest(tier){ const vs=S.inq.versions.filter(v=>v.tier===tier); return vs[vs.length-1]; }
 function curV(tier){ const id=S.sel[tier]; return S.inq.versions.find(v=>v.id===id) || latest(tier); }
 
-const STEPS = ['客户询价', '整理需求', '追问客户', '客户回复', '三个方案', '方案详情'];
-function maxStep(){ return S.inq.versions.length ? 6 : 4; }
+const STEPS = ['客户询价', '确认需求', '三个方案', '方案详情'];
+function maxStep(){ return S.inq.versions.length ? 4 : 2; }
 function renderInq(){
   const q=S.inq, hasPlans=q.versions.length>0;
-  if (S.step==null || S.step>maxStep()) S.step = hasPlans ? 5 : 2;
+  if (S.step==null || S.step>maxStep()) S.step = hasPlans ? 3 : 2;
   $('#title').textContent = `询价 #${q.id}`;
   const st = S.step;
   let h = `<div class="steps">${STEPS.map((x,i)=>{ const n=i+1, ok=n<=maxStep();
@@ -169,9 +170,9 @@ function renderInq(){
   h += `<div class="stage ${S.dir||''}" id="stage">${stepBody(st)}</div>`;
   const prev = st>1 ? `<button class="btn" onclick="goStep(${st-1})">‹ 上一步</button>` : '<span></span>';
   let next = '';
-  if (st<4) next = `<button class="btn pri" onclick="goStep(${st+1})">下一步：${STEPS[st]} ›</button>`;
-  else if (st===4) next = hasPlans ? `<button class="btn pri" onclick="goStep(5)">下一步：看三个方案 ›</button>` : `<button class="btn pri" onclick="makePlans()">下一步：出 A / B / C 三个方案 ›</button>`;
-  else if (st===5) next = `<button class="btn pri" onclick="S.focus=S.focus||'B';goStep(6)">下一步：看${esc((curV(S.focus||'B')||{sel:{name:'B 推荐版'}}).sel.name)} ›</button>`;
+  if (st===1) next = `<button class="btn pri" onclick="goStep(2)">下一步：确认需求 ›</button>`;
+  else if (st===2) next = hasPlans ? `<button class="btn pri" onclick="goStep(3)">下一步：看三个方案 ›</button>` : `<button class="btn pri" onclick="makePlans()">下一步：出 A / B / C 三个方案 ›</button>`;
+  else if (st===3) next = `<button class="btn pri" onclick="S.focus=S.focus||'B';goStep(4)">下一步：看${esc((curV(S.focus||'B')||{sel:{name:'B 推荐版'}}).sel.name)} ›</button>`;
   h += `<div class="wnav">${prev}<span class="muted">第 ${st} / ${STEPS.length} 步</span>${next||'<span></span>'}</div>`;
   $('#view').innerHTML = h;
 }
@@ -183,31 +184,32 @@ function stepBody(st){
   const yn = (k,label) => `<div><label>${label}</label><select data-k="${k}"><option value="">未说明</option><option value="true" ${n[k]===true?'selected':''}>含</option><option value="false" ${n[k]===false?'selected':''}>不含</option></select></div>`;
   if (st===1) return `<div class="card"><h2>客户询价</h2><div class="quote">${esc(q.raw)}</div>
       ${(q.replies||[]).map((r,i)=>`<div class="muted" style="margin-top:10px">客户第 ${i+1} 次回复</div><div class="quote">${esc(r)}</div>`).join('')}</div>`;
-  if (st===2) return `<div class="tri">
+  if (st===2) {
+    const it=askItems(), left=it.filter(x=>!x.done).length, rep=(q.replies||[]).length;
+    return `<div class="tri">
       <div class="card col ok"><h2>已明确</h2>${li(ex.known)}</div>
-      <div class="card col ask"><h2>要追问 <span class="muted">影响价格</span></h2>${askList()}</div>
-      <div class="card col"><h2>可留空 <span class="muted">不影响报价</span></h2>${(ex.leave_blank||[]).length?li(ex.leave_blank):'<p class="muted">—</p>'}</div></div>
+      <div class="card col ask"><h2>待确认 <span class="muted">${it.length?(left?`还差 ${left} 项`:'全部确认了'):'影响价格'}</span></h2>${askList()}</div>
+      <div class="card col"><h2>无所谓 <span class="muted">不影响报价</span></h2>${(ex.leave_blank||[]).length?li(ex.leave_blank):'<p class="muted">—</p>'}</div></div>
+    <div class="duo">
+      <div class="card wx"><h2>① 发给客户 <span class="muted">复制后转给客户</span></h2>
+        ${left?`${(()=>{const m=it.filter(x=>x.done&&x.how==='手动').length; return m&&!S.wxn?`<div class="banner info">有 ${m} 项已经填好了，点「换一版」会重新写一条，只问还缺的。</div>`:'';})()}
+        <div class="bubble" id="wechat">${esc(ex.wechat||'')}</div>
+        <div class="row" style="margin-top:12px"><button class="btn" onclick="newWechat()">↻ 换一版</button>
+          <button class="btn pri" onclick="navigator.clipboard.writeText($('#wechat').textContent);toast('已复制')">复制</button><span class="muted">${S.wxn?'第 '+(S.wxn+1)+' 版':''}</span></div>`
+        :'<p class="muted">待确认的都有答案了，不用再问客户。</p>'}</div>
+      <div class="card"><h2>② 客户回复了，贴进来 <span class="muted">会自动勾上待确认</span></h2>
+        ${rep?`<div class="muted">已贴入 ${rep} 次回复</div>${(q.replies||[]).map(r=>`<div class="quote" style="margin:4px 0">${esc(r)}</div>`).join('')}`:''}
+        <textarea id="reply" placeholder="例：9月15日出发，机票自己订，都两人一间，预算每人7500左右"></textarea>
+      <div class="row" style="margin-top:6px"><button class="btn sm" onclick="$('#reply').value=DEMO.reply">填入示例客户回复</button></div>
+        <div class="row" style="margin-top:8px"><button class="btn pri" onclick="sendReply()">贴好了，自动勾选</button></div>
+        <p class="muted" style="margin:8px 0 0">贴完还缺的，在上面「待确认」里手动填。客户还没回也可以先出方案，缺的按默认假设标为草案。</p></div></div>
     <div class="card"><details><summary style="cursor:pointer"><b>核对 / 修改整理出的信息</b> <span class="muted">有不对的直接改</span></summary>
       <div class="fields" id="needs" style="margin-top:10px">${f('destination','目的地')}${f('departure_city','出发地')}${f('date','出发日期（YYYY-MM-DD）')}${f('pax','人数','number')}
       ${f('days','天数','number')}${f('nights','晚数','number')}${f('hotel_level','酒店等级')}${f('budget_per_head','每人预算（元）','number')}
       ${yn('flight_included','报价含国际机票')}${yn('budget_includes_flight','预算含国际机票')}${yn('visa_included','含签证')}${f('rooms','房间')}</div>
       <div class="row" style="margin-top:8px"><button class="btn sm" onclick="saveNeeds()">保存修改</button></div></details></div>`;
-  if (st===3) {
-    if (!askItems().some(x=>!x.done)) return `<div class="card"><h2>追问客户</h2><p>要追问的都已经有答案了，不用再问客户，直接下一步。</p></div>`;
-    return `<div class="card wx"><h2>发给客户的追问 <span class="muted">复制后转给客户；不用等回复也能先出方案</span></h2>
-      ${(()=>{const m=askItems().filter(x=>x.done&&x.how==='手动').length; return m&&!S.wxn?`<div class="banner info">有 ${m} 项已经手动填好了，点「换一版」会重新写一条，只问还缺的。</div>`:'';})()}
-      <div class="bubble" id="wechat">${esc(ex.wechat||'')}</div>
-      <div class="row" style="margin-top:12px"><button class="btn" onclick="newWechat()">↻ 换一版</button>
-        <button class="btn pri" onclick="navigator.clipboard.writeText($('#wechat').textContent);toast('已复制')">复制</button>
-        <span class="muted">${S.wxn?'第 '+S.wxn+' 版':''}</span></div></div>`;
   }
-  if (st===4) return `<div class="card"><h2>客户回复</h2><p class="muted">客户回复了就贴进来，会重新整理需求；还没回也可以直接下一步，缺的信息按默认假设先出方案，并标为草案。</p>
-      ${(q.replies||[]).length?`<div class="muted">已收到的回复：</div>${(q.replies||[]).map(r=>`<div class="quote" style="margin:4px 0">${esc(r)}</div>`).join('')}`:''}
-      <div class="card" style="background:#fafbfc;margin:12px 0"><h2>要追问的问题 <span class="muted">${(()=>{const it=askItems(), left=it.filter(x=>!x.done).length; return it.length? (left? `还差 ${left} 项：可以手动填，或再贴一次客户回复` : '全部有答案了'):'';})()}</span></h2>${askList()}</div>
-      <textarea id="reply" placeholder="例：9月15日出发，机票自己订，都两人一间，预算每人7500左右"></textarea>
-      <div class="row" style="margin-top:6px"><button class="btn sm" onclick="$('#reply').value=DEMO.reply">填入示例客户回复</button></div>
-      <div class="row" style="margin-top:8px"><button class="btn" onclick="sendReply()">提交客户回复</button></div></div>`;
-  if (st===5) return renderPlans();
+  if (st===3) return renderPlans();
   return planTabs() + (curV(S.focus||'B') ? renderVersion(curV(S.focus||'B')) : '');
 }
 function planTabs(){ return `<div class="ptabs">${['A','B','C'].map(t=>{ const v=curV(t); if(!v) return '';
@@ -221,7 +223,7 @@ function askItems(){ const ex=S.inq.extract||{}, n=S.inq.needs||{}, ans=n.ask_an
     return {t,k,done:false}; }); }
 function askList(){ const it=askItems(); if(!it.length) return '<p class="muted">信息齐了，不用追问</p>';
   return `<ul class="ticks">${it.map((x,i)=>`<li class="${x.done?'done':''}"><label><input type="checkbox" ${x.done?'checked':''} onchange="tickAsk(${i},this.checked)"><span>${esc(x.t)}</span></label>
-    ${x.done?`<div class="ans">✓ ${esc(x.val)} <span class="muted">（${x.how}）</span></div>`:`<div class="manual"><input id="ma${i}" placeholder="${x.k==='date'?'例：9月15日':(x.k==='flight_included'||x.k==='budget_includes_flight')?'含 / 不含':x.k==='budget_per_head'?'每人多少元':'手动填写'}"><button class="btn sm" onclick="saveAsk(${i})">填好了</button></div>`}</li>`).join('')}</ul>`; }
+    ${x.done?`<div class="ans">✓ ${esc(x.val)} <span class="muted">（${x.how}）</span></div>`:!((S.inq.replies||[]).length||(S.manOpen||{})[i])?`<div class="ans"><a class="muted" style="cursor:pointer;text-decoration:underline" onclick="(S.manOpen=S.manOpen||{})[${i}]=1;render()">手动填</a></div>`:`<div class="manual"><input id="ma${i}" placeholder="${x.k==='date'?'例：9月15日':(x.k==='flight_included'||x.k==='budget_includes_flight')?'含 / 不含':x.k==='budget_per_head'?'每人多少元':'手动填写'}"><button class="btn sm" onclick="saveAsk(${i})">填好了</button></div>`}</li>`).join('')}</ul>`; }
 function parseAns(k,v){
   if(k==='date'){ const m=v.match(/(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})/)||v.match(/(\d{1,2})[-/.月](\d{1,2})/); if(!m) return null;
     const [y,mo,d]=m.length===4?[m[1],m[2],m[3]]:[String(new Date().getFullYear()),m[1],m[2]]; return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
@@ -240,7 +242,7 @@ async function saveNeeds(){ const o={}; document.querySelectorAll('#needs [data-
   if (e.tagName==='SELECT') v = v===''?null:v==='true'; else if (e.type==='number') v = v===''?null:Number(v); else if (v==='') v=null; o[k]=v; });
   setInq(await api(`/api/inquiries/${S.inq.id}/needs`, o)); toast('已保存'); }
 async function sendReply(){ const r=$('#reply').value.trim(); if(!r) return toast('请先贴入客户回复'); const before=askItems().filter(x=>x.done).length; S.inq = await api(`/api/inquiries/${S.inq.id}/reply`,{reply:r},'正在合并客户回复…'); S.wxn=0; loadList(); S.dir=''; render(); const it=askItems(), now=it.filter(x=>x.done).length, left=it.length-now; toast(`自动勾上 ${Math.max(0,now-before)} 项` + (left?`，还差 ${left} 项`:'，全部有答案了')); }
-async function makePlans(){ S.inq = await api(`/api/inquiries/${S.inq.id}/plans`,{},'出方案并核价…（约 20–60 秒）'); S.sel={}; S.focus='B'; loadList(); goStep(5); }
+async function makePlans(){ S.inq = await api(`/api/inquiries/${S.inq.id}/plans`,{},'出方案并核价…（约 20–60 秒）'); S.sel={}; S.focus='B'; loadList(); goStep(3); }
 
 function budgetLine(b){
   if(!b) return '<span class="muted">客户没给预算，不做预算检查</span>';
@@ -251,7 +253,7 @@ function renderPlans(){
   const q=S.inq, focus=S.focus||'B';
   let h = `<div class="card"><h2>三个方案 <span class="muted">价格由资源库核算</span></h2>`;
   for (const t of (q.todo||[]).filter(t=>t.status==='open')) h += `<div class="banner ref"><b>${esc(t.kind_cn)}</b>：${esc(t.label)}（${esc(t.at)}）${t.note?' · '+esc(t.note):''}
-      <span class="dist"> — 已提交，等销售处理</span><span class="sales"> — <a style="cursor:pointer;text-decoration:underline" onclick="const v=S.inq.versions.find(x=>x.id===${t.version_id}); S.sel[v.tier]=v.id; S.focus=v.tier; goStep(6)">打开这一版处理</a></span></div>`;
+      <span class="dist"> — 已提交，等销售处理</span><span class="sales"> — <a style="cursor:pointer;text-decoration:underline" onclick="const v=S.inq.versions.find(x=>x.id===${t.version_id}); S.sel[v.tier]=v.id; S.focus=v.tier; goStep(4)">打开这一版处理</a></span></div>`;
   for (const t of (q.todo||[]).filter(t=>t.status==='done').slice(-2)) h += `<div class="banner info">${esc(t.kind_cn)}已处理：${esc(t.result||'')}（${esc(t.done_at||'')}）</div>`;
   if (q.deal) h += `<div class="banner ok">已成交：${esc(q.deal.label)}，全团 ${money(q.deal.price)}（每人 ${money(q.deal.per_head)}），${esc(q.deal.at)}${q.deal.approver?'，主管 '+esc(q.deal.approver)+' 批准：'+esc(q.deal.reason||''):''}。${esc(q.deal.note)}</div>`;
   const a = (latest('B')||{}).quote?.assumptions||[]; if (a.length) h += `<div class="banner info">按默认假设：${a.map(esc).join('；')}</div>`;
@@ -268,7 +270,7 @@ function renderPlans(){
         <span>有效期</span><span>至 ${esc(qt.valid_until)}</span></div>
       <div>${budgetLine(v.budget)}</div>
       <ul class="k">${(v.sel.highlights||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-      <div class="row"><button class="btn sm ${focus===t?'pri':''}" onclick="S.focus='${t}';goStep(6)">查看 / 修改 ›</button></div></div>`;
+      <div class="row"><button class="btn sm ${focus===t?'pri':''}" onclick="S.focus='${t}';goStep(4)">查看 / 修改 ›</button></div></div>`;
   }
   h += `</div><div class="row" style="margin-top:12px"><button class="btn sm" onclick="if(confirm('重新出三个方案？现有版本会被替换。')) makePlans()">重新出三个方案</button></div></div>`;
   return h;
