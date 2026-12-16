@@ -155,8 +155,8 @@ function route(p, b) {
   if (p === '/api/resources/unfull') { A.unfull(b.id); return { ok: true }; }
   throw new Error('未知操作 ' + p);
 }
-function resetDemo(){ if(!confirm('清空这个浏览器里的演示数据（询价、版本、补的价、设置），从头再来？')) return; YKB.API.reset(); S.inq=null; go('new'); toast('已清空'); }
-function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',6000); }
+function resetDemo(){ if(!confirm('清空这个浏览器里的演示数据（询价、版本、补的价、设置），从头再来？')) return; YKB.API.reset(); S.inq=null; go('new'); }
+function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',Math.min(5000,1500+String(m).length*60)); }
 function setRole(r){ S.role=r; localStorage.ykbRole=r; document.body.classList.toggle('is-sales', r==='sales'); if (S.page) { render(); loadList(); } }
 async function loadList(){
   const xs = await api('/api/inquiries');
