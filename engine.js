@@ -464,6 +464,13 @@
   var API = {
     list: function () { return st.inquiries.slice().reverse().map(function (q) { return { id: q.id, raw: q.raw, created: q.created, deal: !!q.deal, has_plans: !!q.route, todo: (q.todo || []).filter(function (t) { return t.status === 'open'; }).map(function (t) { return t.kind_cn; }) }; }); },
     get: function (id) { return full(id); },
+    editRaw: function (id, raw) {
+      raw = String(raw || '').trim(); if (!raw) throw new Error('询价内容不能为空');
+      var q = inq(id), f = API.create(raw), nq = inq(f.id), keep = (q.needs || {}).ask_answers, reps = (q.replies || []).slice();
+      st.inquiries = st.inquiries.filter(function (x) { return x !== nq; }); st.seq--;
+      q.raw = raw; q.needs = nq.needs; q.extract = nq.extract; q.replies = []; if (keep) q.needs.ask_answers = keep;
+      reps.forEach(function (r) { API.reply(id, r); }); save(); return full(id);
+    },
     create: function (raw) {
       var c = findCase(raw); if (!c) throw new Error('演示版只有「' + Object.keys(D.cases).join('」「') + '」两个示例的价格，请写清是哪个目的地');
       var got = readText(raw, {}), n = Object.assign({ destination: c.key, departure_city: null, date: null, date_text: null, pax: null, days: 8, nights: 7, hotel_level: null, visa_included: null, flight_included: null, rooms: null, budget_per_head: null, budget_includes_flight: null, preference: null }, got);

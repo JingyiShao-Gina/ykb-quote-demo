@@ -123,7 +123,7 @@ td.num{text-align:right;white-space:nowrap}
 </main>
 </div>
 <div id="busy"><div id="busyText">处理中…</div></div><div id="toast" onclick="this.style.display='none'"></div>
-<script src="data.js?v=20261216f"></script><script src="engine.js?v=20261216f"></script>
+<script src="data.js?v=20261216g"></script><script src="engine.js?v=20261216g"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -144,7 +144,7 @@ function route(p, b) {
   const A = YKB.API; let m;
   if (p === '/api/inquiries') return b === undefined ? A.list() : A.create(b.raw);
   if ((m = p.match(/^\/api\/inquiries\/(\d+)$/))) return A.get(+m[1]);
-  if ((m = p.match(/^\/api\/inquiries\/(\d+)\/(reply|needs|plans|wechat)$/))) return m[2] === 'reply' ? A.reply(+m[1], b.reply) : m[2] === 'needs' ? A.needs(+m[1], b) : m[2] === 'wechat' ? A.wechat(+m[1]) : A.plans(+m[1], b && b.manual);
+  if ((m = p.match(/^\/api\/inquiries\/(\d+)\/(reply|needs|plans|wechat|raw)$/))) return m[2] === 'reply' ? A.reply(+m[1], b.reply) : m[2] === 'needs' ? A.needs(+m[1], b) : m[2] === 'wechat' ? A.wechat(+m[1]) : m[2] === 'raw' ? A.editRaw(+m[1], b.raw) : A.plans(+m[1], b && b.manual);
   if ((m = p.match(/^\/api\/versions\/(\d+)\/(\w+)$/))) { const id = +m[1];
     return ({ revise: () => A.revise(id, b.request), reprice: () => A.reprice(id), adjust: () => A.adjust(id, b.per_head), fill: () => A.fill(id, b.fills),
       check: () => A.check(id), confirm: () => A.confirm(id), order: () => A.order(id, b.approver, b.reason), request: () => A.request(id, b.kind, b.note) })[m[2]](); }
@@ -214,7 +214,9 @@ function stepBody(st){
   const li = xs => '<ul class="k">'+(xs||[]).map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>';
   const f = (k,label,type='text') => `<div><label>${label}</label><input data-k="${k}" type="${type}" value="${esc(n[k]??'')}"></div>`;
   const yn = (k,label) => `<div><label>${label}</label><select data-k="${k}"><option value="">未说明</option><option value="true" ${n[k]===true?'selected':''}>含</option><option value="false" ${n[k]===false?'selected':''}>不含</option></select></div>`;
-  if (st===1) return `<div class="card"><h2>客户询价</h2><div class="quote">${esc(q.raw)}</div>
+  if (st===1) return `<div class="card"><h2>客户询价 <span class="muted">随时可以改：人数、日期、酒店写错了或客户改了，直接改这里</span></h2>
+      <textarea id="rawEdit" style="min-height:90px">${esc(q.raw)}</textarea>
+      <div class="row" style="margin-top:8px"><button class="btn pri" onclick="saveRaw()">保存修改，重新整理需求</button></div>
       ${(q.replies||[]).map((r,i)=>`<div class="muted" style="margin-top:10px">客户第 ${i+1} 次回复 / 补充</div><div class="quote">${esc(r)}</div>`).join('')}</div>
     <div class="card"><h2>客户又发了新消息？ <span class="muted">改了日期、人数、天数、酒店、预算，或者加了要求，都贴在这里</span></h2>
       <textarea id="more" placeholder="例：人数改成 25 人，想住五星，预算每人 1 万"></textarea>
@@ -282,6 +284,10 @@ async function newWechat(){ const r = await api(`/api/inquiries/${S.inq.id}/wech
 async function saveNeeds(){ const o={}; document.querySelectorAll('#needs [data-k]').forEach(e=>{ let v=e.value.trim(); const k=e.dataset.k;
   if (e.tagName==='SELECT') v = v===''?null:v==='true'; else if (e.type==='number') v = v===''?null:Number(v); else if (v==='') v=null; o[k]=v; });
   setInq(await api(`/api/inquiries/${S.inq.id}/needs`, o)); toast('已保存'); }
+async function saveRaw(){ const t=$('#rawEdit').value.trim(); if(!t) return toast('询价内容不能为空'); if(t===S.inq.raw) return toast('内容没有变化');
+  const had=S.inq.versions.length; S.inq = await api(`/api/inquiries/${S.inq.id}/raw`,{raw:t},'正在按修改后的询价重新整理…');
+  loadList(); S.dir='fwd'; S.step=2; render(); $('main').scrollTop=0;
+  toast(had?'需求已更新。已出的方案还是按旧需求算的，到「三个方案」按提示重新出或重新核价':'需求已按修改后的询价重新整理'); }
 async function addMore(){ const t=$('#more').value.trim(); if(!t) return toast('请先贴入客户的新消息');
   const had=S.inq.versions.length; S.inq = await api(`/api/inquiries/${S.inq.id}/reply`,{reply:t},'正在按新消息更新需求…');
   loadList(); S.dir='fwd'; S.step=2; render(); $('main').scrollTop=0;
