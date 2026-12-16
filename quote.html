@@ -13,7 +13,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid 
 </style></head><body>
 <div class="bar"><b>报价单（给客户看，不含采购单价）</b><button onclick="print()">打印 / 存为 PDF</button><button class="pri" onclick="toWord()">下载 Word</button></div>
 <div class="page" id="doc">正在生成…</div>
-<script src="data.js?v=20261216e"></script><script src="engine.js?v=20261216e"></script>
+<script src="data.js?v=20261216f"></script><script src="engine.js?v=20261216f"></script>
 <script>
 var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
 var r = YKB.API.version(+new URLSearchParams(location.search).get('v')), fileName = '报价单';
