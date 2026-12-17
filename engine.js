@@ -563,7 +563,7 @@
     plans: function (id, manual, mode) {
       var q = inq(id); readyPlans(q); mode = MODE_CN[mode] ? mode : (st.settings.plan_mode || 'plan_first');
       var r = buildPlans(q, manual, mode); q.route = r.route; q.common = r.common;
-      q.plans = { model: r.model, manual: !!manual, notes: r.notes, mode: mode, mode_cn: MODE_CN[mode] };
+      q.plans = { model: r.model, manual: !!manual, notes: r.notes, mode: mode, mode_cn: MODE_CN[mode], promo_pick: (q.needs.promo_pick || []).slice() };
       st.versions = st.versions.filter(function (v) { return v.inquiry_id !== id; }); q.base = { destination: q.needs.destination, days: q.needs.days, hotel_level: q.needs.hotel_level };
       q.deal = null; q.t_plans = q.t_plans || Date.now();
       ['A', 'B', 'C'].forEach(function (t) { var s = r.sels[t], x = r.res[t]; addVersion(id, t, null, 'initial', '', [], s, s.overrides || [], x[0], x[1]); });

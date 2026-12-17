@@ -124,7 +124,7 @@ td.num{text-align:right;white-space:nowrap}
 </main>
 </div>
 <div id="busy"><div id="busyText">处理中…</div></div><div id="toast" onclick="this.style.display='none'"></div>
-<script src="data.js?v=20261217a"></script><script src="engine.js?v=20261217a"></script>
+<script src="data.js?v=20261217b"></script><script src="engine.js?v=20261217b"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -265,7 +265,7 @@ function promoHtml(){ const ps=S.inq.promos||[]; if(!ps.length) return ''; const
    ${pk.length?`<div class="row" style="margin-top:6px"><button class="btn sm" onclick="navigator.clipboard.writeText(promoLine().trim());toast('已复制')">只复制推荐这段</button></div>`:''}</div>`; }
 function promoLine(){ const pk=(S.inq.needs||{}).promo_pick||[], ps=(S.inq.promos||[]).filter(p=>pk.includes(p.name));
   return ps.length?'\n另外给您推荐：'+ps.map(p=>p.name+'（'+String(p.promo||'').replace(/（测试）/g,'').replace(/^\d*月?主推[:：]\s*/,'')+'）').join('；')+'。感兴趣的话可以加进方案。':''; }
-async function togglePromo(i,on){ const name=S.inq.promos[i].name, pk=((S.inq.needs||{}).promo_pick||[]).filter(x=>x!==name); if(on) pk.push(name); S.inq=await api(`/api/inquiries/${S.inq.id}/promo`,{names:pk}); render(); }
+async function togglePromo(i,on){ const name=S.inq.promos[i].name, pk=((S.inq.needs||{}).promo_pick||[]).filter(x=>x!==name); if(on) pk.push(name); S.inq=await api(`/api/inquiries/${S.inq.id}/promo`,{names:pk}); render(); if(S.inq.versions.length) toast('已经出过方案：到「三个方案」点「按新勾选重新出」才会加进去'); }
 function askItems(){ const ex=S.inq.extract||{}, n=S.inq.needs||{}, ans=n.ask_answers||{}, open=ex.ask||[], reo=n.ask_reopen||[];
   return (ex.ask_all||ex.ask||[]).map(t=>{ const k=askKey(t);
     if (ans[t]) return {t,k,done:true,val:ans[t],how:'手动'};
@@ -343,6 +343,8 @@ function renderPlans(){
   const a = (latest('B')||{}).quote?.assumptions||[]; if (a.length) h += `<div class="banner info">按默认假设：${a.map(esc).join('；')}</div>`;
   const sv=['A','B','C'].map(curV).filter(Boolean); if (!q.deal && sv.some(v=>v.stale==='plan')) h += `<div class="banner ref">天数、酒店等级或目的地改过，下面还是按原来的需求算的，请点下面的「重新出三个方案」。</div>`;
   else if (!q.deal && sv.some(v=>v.stale)) h += `<div class="banner ref">需求改过，有方案还是按原来的算的。<a style="cursor:pointer;text-decoration:underline" onclick="repriceAll()">按最新需求全部重新核价</a></div>`;
+  const pk0=((q.plans||{}).promo_pick||[]).slice().sort().join(), pk1=((q.needs||{}).promo_pick||[]).slice().sort().join();
+  if (!q.deal && q.versions.length && pk0!==pk1) h += `<div class="banner ref"><b>主推资源的勾选改过了</b>，下面的方案还是按原来的勾选出的。<a style="cursor:pointer;text-decoration:underline" onclick="makePlans(null,(S.inq.plans||{}).mode)">按新勾选重新出三个方案</a></div>`;
   h += `<div class="grid3">`;
   for (const t of ['A','B','C']) {
     const v=curV(t); if(!v) continue; const qt=v.quote, all=q.versions.filter(x=>x.tier===t);
