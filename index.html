@@ -124,7 +124,7 @@ td.num{text-align:right;white-space:nowrap}
 </main>
 </div>
 <div id="busy"><div id="busyText">处理中…</div></div><div id="toast" onclick="this.style.display='none'"></div>
-<script src="data.js?v=20261217d"></script><script src="engine.js?v=20261217d"></script>
+<script src="data.js?v=20261217e"></script><script src="engine.js?v=20261217e"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -343,7 +343,8 @@ function budgetLine(b){
 }
 function renderPlans(){
   const q=S.inq, focus=S.focus||'B';
-  let h = `<div class="card"><h2>三个方案 <span class="muted">价格由资源库核算${q.plans&&q.plans.mode_cn?' · 出方案方式：'+esc(q.plans.mode_cn):''}</span></h2>`;
+  let h = `<div class="card"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><h2 style="margin:0">三个方案 <span class="muted">价格由资源库核算${q.plans&&q.plans.mode_cn?' · 出方案方式：'+esc(q.plans.mode_cn):''}</span></h2>
+    <span class="row" style="gap:8px">${modeBtn(q)}${q.deal?'':`<a class="muted" style="cursor:pointer;text-decoration:underline;font-size:13px" onclick="$('#cmp').scrollIntoView({behavior:'smooth'})">看两种方式对比 ↓</a>`}</span></div>`;
   for (const t of (q.todo||[]).filter(t=>t.status==='open')) h += `<div class="banner ref"><b>${esc(t.kind_cn)}</b>：${esc(t.label)}（${esc(t.at)}）${t.note?' · '+esc(t.note):''}
       <span class="dist"> — 已提交，等销售处理</span><span class="sales"> — <a style="cursor:pointer;text-decoration:underline" onclick="const v=S.inq.versions.find(x=>x.id===${t.version_id}); S.sel[v.tier]=v.id; S.focus=v.tier; goStep(4)">打开这一版处理</a></span></div>`;
   for (const t of (q.todo||[]).filter(t=>t.status==='done').slice(-2)) h += `<div class="banner info">${esc(t.kind_cn)}已处理：${esc(t.result||'')}（${esc(t.done_at||'')}）</div>`;
@@ -374,7 +375,7 @@ function renderPlans(){
       <ul class="k">${(v.sel.highlights||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
       <div class="row"><button class="btn sm ${focus===t?'pri':''}" onclick="S.focus='${t}';goStep(4)">查看 / 修改 ›</button></div></div>`;
   }
-  h += `</div>${gapHtml()}<div class="row" style="margin-top:12px"><button class="btn sm" onclick="if(confirm('重新出三个方案？现有版本会被替换。')) makePlans()">重新出三个方案</button>${modeBtn(q)}</div><div id="cmp">${cmpBox(q)}</div></div>`;
+  h += `</div>${gapHtml()}<div class="row" style="margin-top:12px"><button class="btn sm" onclick="if(confirm('重新出三个方案？现有版本会被替换。')) makePlans()">重新出三个方案</button></div><div id="cmp">${cmpBox(q)}</div></div>`;
   return h;
 }
 function gapHtml(){
