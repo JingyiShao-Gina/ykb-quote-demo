@@ -57,12 +57,13 @@
   }
   // 改资源库里已有的一条：编号不变（满房标记、方案里的引用都还对得上），并记一笔改价记录
   function editRes(id, ch, why) {
-    var r = resById(id), o = st.extra.filter(function (x) { return x.id === r.id; })[0], was = { price: priceText(r), from: r.validFrom || '', to: r.validTo || '', on: r.isActive };
+    var r = resById(id), o = st.extra.filter(function (x) { return x.id === r.id; })[0], was = { price: priceText(r), from: r.validFrom || '', to: r.validTo || '', on: r.isActive, promo: r.promo || '' };
     if (!o) { o = Object.assign(clone(r), { replaces: r.id }); st.extra.push(o); }
     Object.assign(o, ch); if (o.usageLevel === 'quote_basis') o.buffered = false;
     var d = []; if (was.price !== priceText(o)) d.push(was.price + ' → ' + priceText(o));
     if (was.from !== (o.validFrom || '') || was.to !== (o.validTo || '')) d.push('有效期改成 ' + (o.validFrom || '不限') + ' ~ ' + (o.validTo || '长期'));
     if (was.on !== o.isActive) d.push(o.isActive ? '重新启用' : '停用');
+    if ('promo' in ch && was.promo !== (o.promo || '')) d.push(o.promo ? '设为主推：' + o.promo : '取消主推');
     if (d.length) logRes(o.id, (why ? why + '：' : '') + d.join('；'));
     return o.id;
   }
@@ -84,7 +85,7 @@
     if (!s('resourceName')) err('请填名称'); if (['quote_basis', 'reference'].indexOf(s('usageLevel')) < 0) err('请选正式价还是参考价');
     if (!(lo > 0) || lo % 1 || hi % 1) err('价格请填大于 0 的整数'); if (s('usageLevel') === 'quote_basis') hi = lo; if (!(hi >= lo)) err('最高价不能比最低价低'); if (hi > 1e6) err('价格太大了，请检查有没有多打 0');
     var from = s('validFrom') || null, to = s('validTo') || null; if ((from && !isDate(from)) || (to && !isDate(to))) err('有效期格式不对'); if (from && to && from > to) err('有效期的结束日期早于开始日期');
-    var o = { resourceName: s('resourceName'), usageLevel: s('usageLevel'), baseMin: lo, baseMax: hi, validFrom: from, validTo: to, note: s('note') }, key = cur || b;
+    var o = { resourceName: s('resourceName'), usageLevel: s('usageLevel'), baseMin: lo, baseMax: hi, validFrom: from, validTo: to, note: s('note'), promo: s('promo') || null }, key = cur || b;
     if (!cur) { o.destination = s('destination'); o.category = s('category'); o.city = s('city') || '全程'; o.serviceLevel = s('serviceLevel') || '标准'; o.unit = UNITS[o.category];
       if (!D.cases[o.destination]) err('请选目的地'); if (!o.unit) err('请选类别'); if (o.category === '酒店' && LEVELS.indexOf(o.serviceLevel) < 0) err('请选酒店等级'); if (o.category === '酒店' && o.city === '全程') err('请填酒店在哪个城市'); key = o; }
     else if (o.resourceName !== cur.resourceName && cur.category !== '酒店') { if (cur.source !== 'sales_confirmed') err('这一条系统按名称查找，名称不能改；可以改价格和有效期'); if (usedBy(cur.id).length) err('有方案正在用这一条，名称不能改；可以改价格和有效期'); }
@@ -102,12 +103,13 @@
     var basis = c.filter(function (x) { return x.usageLevel === 'quote_basis'; }), ref = c.filter(function (x) { return x.usageLevel === 'reference'; });
     var out = { label: it.label || it.keyword || ((it.city || '') + (it.level || '') + (it.category || '')), category: it.category || null, city: it.city || null, level: it.level || null, count: cnt, times: times, qty: qty };
     var all = it.category === '酒店' ? search(dest, it.category, it.city, it.level, it.keyword, date, 'withFull') : null;
+    if (it.prefer_promo) { var pc = c.filter(function (x) { return x.promo; }); if (pc.length) { c = pc; basis = pc.filter(function (x) { return x.usageLevel === 'quote_basis'; }); ref = pc.filter(function (x) { return x.usageLevel === 'reference'; }); all = null; } } // 先看资源：同一档里主推的优先
     var hit, unit, status, how, pre = ref.filter(function (x) { return x.buffered; });
     if (pre.length) { // 同一档里既有正式价又有预算价：先按档次选，选中哪条就用哪条的状态
       hit = pick(c, it.pick || 'mid', all);
       if (hit.usageLevel === 'quote_basis') { basis = [hit]; } else if (!hit.buffered) { basis = []; ref = [hit]; } else {
         return Object.assign(out, { status: '参考价', unit_price: hit.baseMax, subtotal: hit.baseMax * qty, how: '预算价 ¥' + fmt(hit.baseMax) + '，已含缓冲，待供应商确认',
-          resource: { id: hit.id, name: hit.resourceName, city: hit.city, unit: hit.unit, usage: hit['价格类型'], note: hit.note, baseMin: hit.baseMin, baseMax: hit.baseMax } }); } }
+          resource: { id: hit.id, name: hit.resourceName, city: hit.city, unit: hit.unit, usage: hit['价格类型'], note: hit.note, baseMin: hit.baseMin, baseMax: hit.baseMax, promo: hit.promo || null } }); } }
     if (basis.length) { hit = pick(basis, it.pick || 'mid', basis.length > 1 ? all : null); unit = hit.baseMax; status = '已核价'; how = '资源库正式价'; }
     else if (ref.length) { hit = pick(ref, 'high'); unit = Math.ceil(hit.baseMax * (1 + s.reference_buffer_pct / 100)); status = '参考价'; how = '参考价区间 ¥' + hit.baseMin + '–' + hit.baseMax + '，取上限 + ' + s.reference_buffer_pct + '% 缓冲'; }
     else {
@@ -117,7 +119,7 @@
       return Object.assign(out, { status: '待核价', unit_price: null, subtotal: null, resource: null, how: why + '，请销售向供应商询价' });
     }
     return Object.assign(out, { status: status, unit_price: unit, subtotal: unit * qty, how: how,
-      resource: { id: hit.id, name: hit.resourceName, city: hit.city, unit: hit.unit, usage: hit['价格类型'], note: hit.note, baseMin: hit.baseMin, baseMax: hit.baseMax } });
+      resource: { id: hit.id, name: hit.resourceName, city: hit.city, unit: hit.unit, usage: hit['价格类型'], note: hit.note, baseMin: hit.baseMin, baseMax: hit.baseMax, promo: hit.promo || null } });
   }
   function profitOf(cost, pax, cfg) { return cfg.mode === 'ratio' ? Math.round(cost * cfg.value) : Math.round(cfg.value * pax); }
   function pricePlan(plan) {
@@ -187,7 +189,7 @@
     nightHotels(route, nights, plan, ov).forEach(function (g) {
       var span = g[3] === g[4] ? '第' + g[3] + '晚' : '第' + g[3] + '–' + g[4] + '晚';
       if (g[0] === '游轮') items.push({ label: '尼罗河' + g[1] + '游轮 ' + span, category: '游轮', level: g[1], count: pax, times: g[4] - g[3] + 1, pick: g[2] });
-      else items.push({ label: g[0] + g[1] + '酒店 ' + span, category: '酒店', city: g[0], level: g[1], count: rooms, times: g[4] - g[3] + 1, pick: g[2] });
+      else items.push({ label: g[0] + g[1] + '酒店 ' + span, category: '酒店', city: g[0], level: g[1], count: rooms, times: g[4] - g[3] + 1, pick: g[2], prefer_promo: !!plan.prefer_promo });
     });
     var veh = plan.vehicle || '45 座旅游大巴', cars = Math.ceil(pax / (/中巴/.test(veh) ? 20 : 45)), kw = /豪华/.test(veh) ? '豪华大巴' : /中巴/.test(veh) ? '中巴' : '旅游大巴';
     items.push({ label: veh, category: '用车', keyword: kw, count: cars, times: days });
@@ -454,7 +456,65 @@
     st.versions.push(v); save(); return v.id;
   }
   function full(id) { var q = clone(inq(id)); q.versions = st.versions.filter(function (v) { return v.inquiry_id === id; }).sort(function (a, b) { return a.tier.localeCompare(b.tier) || a.no - b.no; }); q.versions.forEach(function (v) { v.stale = staleOf(v); v.full = fullHotels(v); });
-    if (q.needs && q.extract) q.extract.known = knownOf(q.needs); return q; }
+    if (q.needs && q.extract) { q.extract.known = knownOf(q.needs); q.clarity = clarity(q); var pc = findCase(q.needs.destination || ''); q.promos = pc ? promos(pc.key) : []; } return q; }
+  var KEY_NEEDS = [['destination', '目的地'], ['pax', '人数'], ['date', '出发日期'], ['days', '天数'], ['hotel_level', '酒店等级'], ['flight_included', '含不含机票'], ['rooms', '房间分配'], ['budget_per_head', '预算'], ['budget_includes_flight', '预算含不含机票']];
+  // 需求清晰度：影响价格的 9 项明确了几项；追问到第几轮；超过设定轮数就建议按默认出方案
+  function clarity(q) {
+    var n = q.needs || {}, ex = q.extract || {}, ans = n.ask_answers || {}, man = {}; ASK.forEach(function (a) { if (ans[a[1]]) man[a[0]] = 1; });
+    var miss = KEY_NEEDS.filter(function (k) { return !man[k[0]] && (n[k[0]] == null || n[k[0]] === '' || (k[0] === 'days' && n.days_said === false)); }).map(function (k) { return k[1]; });
+    var mx = st.settings.max_ask_rounds || 3, rs = ex.rounds || [];
+    return { done: KEY_NEEDS.length - miss.length, total: KEY_NEEDS.length, missing: miss, round: rs.length + 1, max_rounds: mx, rounds: rs, enough: rs.length >= mx || !(ex.ask || []).filter(function (a) { return !ans[a]; }).length }; }
+  // 主推 / 促销资源：追问时顺带推荐，客户感兴趣的加进方案
+  function promos(dest) { return search(dest, null, null, null, null, null).filter(function (r) { return r.promo; }).map(function (r) { return { id: r.id, name: core(r.resourceName), category: r.category, city: r.city, level: r.serviceLevel, unit: r.unit, price: r.baseMin === r.baseMax ? r.baseMin : null, promo: r.promo }; }); }
+  var MODE_CN = { plan_first: '先出方案再匹配资源', resource_first: '先看资源再出方案' }, NM = { A: 'A 基础版', B: 'B 推荐版', C: 'C 升级版' };
+  function addPromos(sels, n, route) {
+    var pk = n.promo_pick || [], out = []; if (!pk.length) return out;
+    var rows = search(n.destination, null, null, null, null, null).filter(function (r) { return r.promo && pk.some(function (x) { return same(r.resourceName, x); }); });
+    var ups = onRoute(rows.filter(function (r) { return r.category === '体验' || r.category === '门票'; }).map(function (r) { return core(r.resourceName); }), route, n.destination);
+    ['B', 'C'].forEach(function (t) { var s = sels[t]; s.upgrades = (s.upgrades || []).concat(ups.filter(function (u) { return !(s.upgrades || []).some(function (x) { return same(u, x); }); })); });
+    if (ups.length) out.push('主推：' + ups.join('、') + ' 加进了 B、C，A 列为可选自费');
+    var hs = rows.filter(function (r) { return r.category === '酒店'; });
+    if (hs.length) { Object.keys(sels).forEach(function (t) { sels[t].prefer_promo = true; }); out.push('主推：同一档酒店优先用 ' + hs.map(function (r) { return core(r.resourceName); }).join('、')); }
+    return out; }
+  // 先看资源再出方案：方案里资源库查不到价的，换成库里有价的；同一档里主推的优先
+  function fitResources(n, route, common, sels) {
+    var notes = [];
+    ['A', 'B', 'C'].forEach(function (t) {
+      var s = sels[t]; s.prefer_promo = true; var q = priceSel(n, t, s, s.overrides || [], route, common)[0], ov = {};
+      (s.overrides || []).forEach(function (o) { ov[+o.night] = o; });
+      q.lines.forEach(function (l) {
+        if (l.status !== '待核价') return;
+        if (l.category === '酒店') {
+          var li = LEVELS.indexOf(l.level), have = LEVELS.filter(function (x) { return x !== l.level && search(n.destination, '酒店', l.city, x, null, null).some(function (r) { return r.city === l.city; }); });
+          var key = function (x) { var i = LEVELS.indexOf(x); return (i > li ? 10 : 0) + Math.abs(i - li); }; have.sort(function (a, b) { return key(a) - key(b); });
+          var m = l.label.match(/第(\d+)(?:–(\d+))?晚/);
+          if (have.length && m) { var down = LEVELS.indexOf(have[0]) < li;
+            for (var k = +m[1]; k <= +(m[2] || m[1]); k++) ov[k] = Object.assign({}, ov[k] || {}, { night: k, level: have[0], pick: down ? 'high' : 'low' });
+            notes.push('资源：' + NM[t] + ' 资源库没有' + l.city + l.level + '的价格，' + m[0] + '改住' + have[0] + '里' + (down ? '最好' : '最经济') + '的一家'); return; } }
+        var hit = (s.upgrades || []).filter(function (u) { return same(u, l.label); })[0];
+        if (hit) { s.upgrades = s.upgrades.filter(function (u) { return u !== hit; });
+          var alt = search(n.destination, null, null, '升级', null, null).filter(function (r) { return r.unit === '人' && onRoute([core(r.resourceName)], route, n.destination).length && !s.upgrades.some(function (u) { return same(r.resourceName, u); }); }).map(function (r) { return core(r.resourceName); })[0];
+          if (alt) s.upgrades.push(alt); notes.push('资源：' + NM[t] + ' 资源库没有「' + hit + '」的价格，' + (alt ? '换成「' + alt + '」' : '先去掉')); return; }
+        notes.push('资源：' + NM[t] + '「' + l.label + '」资源库里没有能替换的，仍需销售核价'); });
+      s.overrides = Object.keys(ov).map(Number).sort(function (a, b) { return a - b; }).map(function (k) { return ov[k]; }); });
+    return notes; }
+  function readyPlans(q) {
+    var miss = [['destination', '目的地'], ['pax', '人数']].filter(function (k) { return !(q.needs || {})[k[0]]; }).map(function (k) { return k[1]; });
+    if (miss.length) throw new Error('还不能出方案：缺' + miss.join('、') + '，请先问客户（或在「核对 / 修改 AI 提取的信息」里填上）');
+    var dc = findCase(q.needs.destination); if (!dc) throw new Error('演示版只有「' + Object.keys(D.cases).join('」「') + '」的价格，目的地请改成其中一个'); q.needs.destination = dc.key; }
+  // 出三档并核价，不保存
+  function buildPlans(q, manual, mode) {
+    var n = assumptions(q.needs), route, common, sels = {}, model;
+    if (manual) { var dp = defaultPlans(n, manual.stays); route = dp[0]; common = dp[1]; sels = dp[2]; model = '手动模板（未用 AI）'; }
+    else { var cs = caseOf(n.destination); common = clone(cs.common); model = '按公司样例报价整理';
+      ['A', 'B', 'C'].forEach(function (t) {
+        var f = fitDays(cs.route, cs.common.core_tickets, cs.sels[t], cs.sels[t].overrides, n.days), s = sels[t] = f.sel; s.overrides = f.ov; route = f.route; s.upgrades = onRoute(s.upgrades, f.route, n.destination);
+        if (n.hotel_level !== '四星') { s.hotel_level = t === 'C' ? LEVELS[Math.min(2, LEVELS.indexOf(n.hotel_level) + 1)] : n.hotel_level; s.overrides = []; delete s.hotel_note; } }); }
+    spreadExtras(sels); var notes = addPromos(sels, n, route);
+    if (mode === 'resource_first') notes = notes.concat(fitResources(n, route, common, sels));
+    spreadExtras(sels); var res = {};
+    ['A', 'B', 'C'].forEach(function (t) { var s = sels[t]; s.name = s.name || NM[t]; s.highlights = planSummary(s); res[t] = priceSel(n, t, s, s.overrides || [], route, common); });
+    return { route: route, common: common, sels: sels, res: res, notes: notes, model: model }; }
 
   var KIND_CN = { price: '请销售核价', order: '下单申请' };
   function closeReq(iid, kind, result) {
@@ -482,9 +542,16 @@
     },
     reply: function (id, text) {
       // 演示版不连 AI：按简单规则读客户回复，读到的才算回答了
-      var q = inq(id), n = clone(q.needs || {}), got = readText(text, n, true); q.replies.push(text);
+      var q = inq(id), n = clone(q.needs || {}), got = readText(text, n, true), before = (q.extract.ask || []).slice(); q.replies.push(text);
       Object.assign(n, got); if (got.days) { n.nights = n.days - 1; n.days_said = true; }
-      settle(n); q.needs = n; q.extract.ask = askOf(n).filter(function (x) { return (q.extract.ask_all || []).indexOf(x) >= 0; }); save(); return full(id); },
+      settle(n); q.needs = n; q.extract.ask = askOf(n).filter(function (x) { return (q.extract.ask_all || []).indexOf(x) >= 0; });
+      q.extract.rounds = (q.extract.rounds || []).concat([{ asked: before, answered: before.filter(function (x) { return q.extract.ask.indexOf(x) < 0; }), at: now() }]); save(); return full(id); },
+    promo: function (id, names) { var q = inq(id); q.needs.promo_pick = (names || []).map(String); save(); return full(id); },
+    compare: function (id) {
+      var q = inq(id); readyPlans(q); var out = {};
+      Object.keys(MODE_CN).forEach(function (m) { var r = buildPlans(clone(q), null, m);
+        out[m] = { name: MODE_CN[m], notes: r.notes, tiers: ['A', 'B', 'C'].map(function (t) { var x = r.res[t][0]; return { tier: t, name: NM[t], status: x.status, per_head: x.per_head, from_per_head: x.from_per_head, counts: x.counts, missing: x.missing || [], budget: (r.res[t][1] || {}).result || null }; }) }; });
+      return out; },
     wechat: function (id) { var q = inq(id), ex = q.extract || {}; var nd = q.needs || {}, done = nd.ask_answers || {}, a = (ex.ask || []).concat((nd.ask_reopen || []).filter(function (x) { return (ex.ask || []).indexOf(x) < 0; })).filter(function (x) { return !done[x]; }); if (!a.length) return full(id); var k = ((ex.wechat_n || 0) + 1) % WX.length; ex.wechat_n = k; ex.wechat = WX[k](a, (q.needs || {}).destination || ''); save(); return full(id); },
     needs: function (id, ch) {
       var q = inq(id), n = q.needs, od = n.days; Object.assign(n, ch); if ('date' in ch) n.date = ch.date ? normDate(ch.date) : null;
@@ -493,26 +560,13 @@
     stays: function (id) {
       var n = inq(id).needs, cs = caseOf(n.destination), r, g = []; try { r = fitDays(cs.route, cs.common.core_tickets, {}, [], n.days).route; } catch (e) { return cs.stays; }
       r.slice(0, -1).forEach(function (d) { var l = g[g.length - 1]; if (l && l[0] === d.overnight) l[1]++; else g.push([d.overnight, 1]); }); return g.map(function (x) { return x[0] + ' ' + x[1]; }).join('、'); },
-    plans: function (id, manual) {
-      var q = inq(id);
-      var miss = [['destination', '目的地'], ['pax', '人数']].filter(function (k) { return !(q.needs || {})[k[0]]; }).map(function (k) { return k[1]; });
-      if (miss.length) throw new Error('还不能出方案：缺' + miss.join('、') + '，请先问客户（或在「核对 / 修改 AI 提取的信息」里填上）');
-      var dc = findCase(q.needs.destination); if (!dc) throw new Error('演示版只有「' + Object.keys(D.cases).join('」「') + '」的价格，目的地请改成其中一个'); q.needs.destination = dc.key;
-      var n = assumptions(q.needs);
-      var sels, fits;
-      if (!manual) { var c0 = caseOf(n.destination); fits = ['A', 'B', 'C'].map(function (t) { return fitDays(c0.route, c0.common.core_tickets, c0.sels[t], c0.sels[t].overrides, n.days); }); }
-      if (manual) { var dp = defaultPlans(n, manual.stays); q.route = dp[0]; q.common = dp[1]; sels = dp[2]; q.plans = { model: '手动模板（未用 AI）', manual: true }; }
-      else { var cs = caseOf(n.destination); q.route = clone(cs.route); q.common = clone(cs.common); sels = {}; q.plans = { model: '按公司样例报价整理' };
-        ['A', 'B', 'C'].forEach(function (t, i) {
-          var f = fits[i], s = sels[t] = f.sel; s.overrides = f.ov; q.route = f.route; s.upgrades = onRoute(s.upgrades, f.route, n.destination);
-          if (n.hotel_level !== '四星') { s.hotel_level = t === 'C' ? LEVELS[Math.min(2, LEVELS.indexOf(n.hotel_level) + 1)] : n.hotel_level; s.overrides = []; delete s.hotel_note; } }); }
+    plans: function (id, manual, mode) {
+      var q = inq(id); readyPlans(q); mode = MODE_CN[mode] ? mode : (st.settings.plan_mode || 'plan_first');
+      var r = buildPlans(q, manual, mode); q.route = r.route; q.common = r.common;
+      q.plans = { model: r.model, manual: !!manual, notes: r.notes, mode: mode, mode_cn: MODE_CN[mode] };
       st.versions = st.versions.filter(function (v) { return v.inquiry_id !== id; }); q.base = { destination: q.needs.destination, days: q.needs.days, hotel_level: q.needs.hotel_level };
-      q.deal = null; q.t_plans = q.t_plans || Date.now(); spreadExtras(sels);
-      var NM = { A: 'A 基础版', B: 'B 推荐版', C: 'C 升级版' };
-      ['A', 'B', 'C'].forEach(function (t) {
-        var s = sels[t]; s.name = s.name || NM[t]; s.highlights = planSummary(s);
-        var r = priceSel(n, t, s, s.overrides || [], q.route, q.common); addVersion(id, t, null, 'initial', '', [], s, s.overrides || [], r[0], r[1]);
-      });
+      q.deal = null; q.t_plans = q.t_plans || Date.now();
+      ['A', 'B', 'C'].forEach(function (t) { var s = r.sels[t], x = r.res[t]; addVersion(id, t, null, 'initial', '', [], s, s.overrides || [], x[0], x[1]); });
       save(); return full(id);
     },
     revise: function (vid, req) {
