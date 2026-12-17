@@ -124,7 +124,7 @@ td.num{text-align:right;white-space:nowrap}
 </main>
 </div>
 <div id="busy"><div id="busyText">处理中…</div></div><div id="toast" onclick="this.style.display='none'"></div>
-<script src="data.js?v=20261217c"></script><script src="engine.js?v=20261217c"></script>
+<script src="data.js?v=20261217d"></script><script src="engine.js?v=20261217d"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -310,10 +310,20 @@ async function sendReply(){ const r=$('#reply').value.trim(); if(!r) return toas
 function cmpHtml(d){ const cur=(S.inq.plans||{}).mode;
   return `<div class="card" style="margin-top:12px;background:#fafbfc"><h2>两种出方案方式对比 <span class="muted">同一条询价各算一遍（都用公司样例、不调 AI），不会替换现在的方案</span></h2>
    <div style="overflow-x:auto"><table class="rt"><thead><tr><th></th><th>A 基础版</th><th>B 推荐版</th><th>C 升级版</th><th>换掉了什么</th><th></th></tr></thead><tbody>
-   ${Object.entries(d).map(([m,x])=>`<tr><td><b>${esc(x.name)}</b>${m===cur?'<div class="muted">现在用的</div>':''}</td>${x.tiers.map(t=>`<td>${t.per_head?'<b>'+money(t.per_head)+'</b>/人':`<span class="tag miss">待核价</span><div class="muted">${t.from_per_head?money(t.from_per_head)+' 起':''}</div>`}<div class="muted">待核 ${t.counts['待核价']} · 参考 ${t.counts['参考价']}</div>${t.budget?`<div class="muted">${esc(t.budget)}</div>`:''}</td>`).join('')}
+   ${Object.entries(d).map(([m,x])=>`<tr><td><b>${esc(x.name)}</b></td>${x.tiers.map(t=>`<td>${t.per_head?'<b>'+money(t.per_head)+'</b>/人':`<span class="tag miss">待核价</span><div class="muted">${t.from_per_head?money(t.from_per_head)+' 起':''}</div>`}<div class="muted">待核 ${t.counts['待核价']} · 参考 ${t.counts['参考价']}</div>${t.budget?`<div class="muted">${esc(t.budget)}</div>`:''}</td>`).join('')}
      <td class="muted" style="max-width:300px">${x.notes.length?x.notes.map(n=>esc(n.replace(/^(资源|主推)：/,''))).join('<br>'):'没有换'}</td>
-     <td><button class="btn sm" onclick="if(confirm('按「${esc(x.name)}」重新出三个方案？现有版本会被替换。')) makePlans(null,'${m}')">用这种方式出</button></td></tr>`).join('')}</tbody></table></div>
+     <td>${m===cur?'<span class="tag ok">现在用的</span>':`<button class="btn sm" onclick="if(confirm('按「${esc(x.name)}」重新出三个方案？现有版本会被替换。')) makePlans(null,'${m}')">用这种方式出</button>`}</td></tr>`).join('')}</tbody></table></div>
    <p class="muted" style="margin:8px 0 0">先出方案再匹配资源：方案贴合客户要求，资源库没有的要销售去问价。先看资源再出方案：只用库里有价的、主推的优先，能直接报价，但可能和客户要求有出入，看「换掉了什么」。</p></div>`; }
+const MODE_NAME={plan_first:'先出方案再匹配资源', resource_first:'先看资源再出方案'};
+function modeBtn(q){ if(q.deal) return ''; const m=(q.plans||{}).mode||'plan_first', o=m==='resource_first'?'plan_first':'resource_first';
+  return `<button class="btn sm pri" onclick="if(confirm('换成「${MODE_NAME[o]}」重新出三个方案？现有版本会被替换。')) makePlans(null,'${o}')">⇄ 换成「${MODE_NAME[o]}」</button>`; }
+// 两种方式的对比：进「三个方案」页就自动算，方案或需求变了会重算
+function cmpBox(q){ if(q.deal) return ''; const key=q.versions.map(v=>v.id).join()+'|'+JSON.stringify(q.needs||{});
+  if(S.cmp&&S.cmp.id===q.id&&S.cmp.key===key) return S.cmp.data?cmpHtml(S.cmp.data):`<div class="banner ref" style="margin-top:12px">两种方式对比没算出来：${esc(S.cmp.err||'')}</div>`;
+  setTimeout(()=>loadCmp(q.id,key)); return '<div class="card muted" style="margin-top:12px">正在对比两种出方案方式…</div>'; }
+async function loadCmp(id,key){ if(S.cmpLoading===key) return; S.cmpLoading=key;
+  let data=null, err=''; try { data=await api(`/api/inquiries/${id}/compare`,{}); } catch(e){ err=e.message; }
+  S.cmpLoading=null; S.cmp={id,key,data,err}; if(S.inq&&S.inq.id===id&&S.page==='inq'&&S.step===3){ const el=$('#cmp'); if(el) el.innerHTML=cmpBox(S.inq); } }
 async function compareModes(){ const d=await api(`/api/inquiries/${S.inq.id}/compare`,{},'两种方式各算一遍…'); S.cmp={id:S.inq.id,data:d}; render(); }
 async function makePlans(manual,mode){ try { S.inq = await api(`/api/inquiries/${S.inq.id}/plans`, Object.assign(manual?{manual}:{}, mode?{mode}:{}), manual?'按模板出方案并核价…':'出方案并核价…（约 20–60 秒）'); }
   catch(e){ if(!manual){ S.manual={err:e.message}; render(); } return; }
@@ -364,7 +374,7 @@ function renderPlans(){
       <ul class="k">${(v.sel.highlights||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
       <div class="row"><button class="btn sm ${focus===t?'pri':''}" onclick="S.focus='${t}';goStep(4)">查看 / 修改 ›</button></div></div>`;
   }
-  h += `</div>${gapHtml()}<div class="row" style="margin-top:12px"><button class="btn sm" onclick="if(confirm('重新出三个方案？现有版本会被替换。')) makePlans()">重新出三个方案</button><button class="btn sm" onclick="compareModes()">对比两种出方案方式</button></div><div id="cmp">${S.cmp&&S.cmp.id===q.id?cmpHtml(S.cmp.data):''}</div></div>`;
+  h += `</div>${gapHtml()}<div class="row" style="margin-top:12px"><button class="btn sm" onclick="if(confirm('重新出三个方案？现有版本会被替换。')) makePlans()">重新出三个方案</button>${modeBtn(q)}</div><div id="cmp">${cmpBox(q)}</div></div>`;
   return h;
 }
 function gapHtml(){
