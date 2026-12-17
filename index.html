@@ -124,7 +124,7 @@ td.num{text-align:right;white-space:nowrap}
 </main>
 </div>
 <div id="busy"><div id="busyText">处理中…</div></div><div id="toast" onclick="this.style.display='none'"></div>
-<script src="data.js?v=20261217b"></script><script src="engine.js?v=20261217b"></script>
+<script src="data.js?v=20261217c"></script><script src="engine.js?v=20261217c"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -364,7 +364,7 @@ function renderPlans(){
       <ul class="k">${(v.sel.highlights||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
       <div class="row"><button class="btn sm ${focus===t?'pri':''}" onclick="S.focus='${t}';goStep(4)">查看 / 修改 ›</button></div></div>`;
   }
-  h += `</div>${gapHtml()}<div class="row" style="margin-top:12px"><button class="btn sm" onclick="if(confirm('重新出三个方案？现有版本会被替换。')) makePlans()">重新出三个方案</button><button class="btn sm sales" onclick="compareModes()">对比两种出方案方式</button></div><div id="cmp">${S.cmp&&S.cmp.id===q.id?cmpHtml(S.cmp.data):''}</div></div>`;
+  h += `</div>${gapHtml()}<div class="row" style="margin-top:12px"><button class="btn sm" onclick="if(confirm('重新出三个方案？现有版本会被替换。')) makePlans()">重新出三个方案</button><button class="btn sm" onclick="compareModes()">对比两种出方案方式</button></div><div id="cmp">${S.cmp&&S.cmp.id===q.id?cmpHtml(S.cmp.data):''}</div></div>`;
   return h;
 }
 function gapHtml(){
